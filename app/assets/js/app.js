@@ -192,9 +192,14 @@
       b.addEventListener('click', function () {
         var label = b.getAttribute('aria-label') || '';
         navigator.clipboard && navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
+          var text = b.textContent;
           b.setAttribute('aria-label', t('Copied'));
+          if (b.hasAttribute('data-done')) b.textContent = b.getAttribute('data-done');
           b.classList.add('on');
-          setTimeout(function () { b.setAttribute('aria-label', label); b.classList.remove('on'); }, 1400);
+          setTimeout(function () {
+            b.setAttribute('aria-label', label); b.classList.remove('on');
+            if (b.hasAttribute('data-done')) b.textContent = text;
+          }, 1400);
         });
       });
     });
@@ -292,6 +297,8 @@
       $('#demoPin').hidden = false;
       $('#Password').focus();
     });
+    // the landing page's "Try the demo wallet" lands here with ?demo=1
+    if (/[?&]demo=1/.test(location.search)) b.click();
   }
 
   function reveals() {

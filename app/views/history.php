@@ -91,8 +91,8 @@ $filtered = $search !== '' || $type !== '' || $direction !== '' || $from !== '' 
                   <?= $out ? '−' : '+' ?> <?= e(money($delta, false)) ?>
                   <?php if ((float) $t['fee'] > 0): ?><br><span class="small muted"><?= e(__('incl. {fee} charge', ['fee' => money($t['fee'], false)])) ?></span><?php endif; ?>
                 </td>
-                <td><span class="badge <?= $t['status'] === 'success' ? 'ok' : 'bad' ?>">
-                  <?= e($t['status'] === 'success' ? __('done') : __('declined')) ?></span></td>
+                <?php $__st = ['success' => ['ok', __('Successful')], 'reversed' => ['warn', __('Reversed')]][$t['status']] ?? ['bad', __('Failed')]; ?>
+                <td><span class="badge <?= $__st[0] ?>"><?= e($__st[1]) ?></span></td>
               </tr>
             <?php endforeach; ?>
             </tbody>

@@ -23,6 +23,8 @@ with an admin console to run the whole system.
 
 ## Features
 
+- A front page that shows what the wallet does, with a one tap demo sign in
+
 **Money**
 - Send money to anyone, free, up to ৳25,000 at a time
 - Add money from a bank or card
@@ -142,7 +144,7 @@ The same values can come from environment variables instead (`TKL_DB_HOST`, `TKL
 
 ## Tests
 
-- `app/tests/e2e.py` runs **108 checks** through the real site, and checks the database after each step
+- `app/tests/e2e.py` runs **111 checks** through the real site, and checks the database after each step
 - It fires two payments at the same moment to prove the balance never goes wrong
 - `app/tests/browser_checks.py` runs **44 checks**: every page, contrast in both themes, keyboard use, no JavaScript and phone width
 

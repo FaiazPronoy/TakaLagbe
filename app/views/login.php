@@ -30,7 +30,7 @@ $f = take_flash();
           </div>
           <input type="password" id="Password" name="Password" required autocomplete="current-password">
         </div>
-        <button class="btn btn-block" type="submit"><?= icon('arrow-in') ?><?= __('Let me in') ?></button>
+        <button class="btn btn-block" type="submit"><?= icon('arrow-in') ?><?= __('Sign in') ?></button>
       </form>
 
       <p class="center mt-4"><?= __('New here?') ?> <a href="signup.php"><?= __('Grab a wallet, it\'s free') ?></a></p>
@@ -38,7 +38,11 @@ $f = take_flash();
       <div class="js-only demo-try">
         <button class="btn btn-quiet btn-block" type="button" id="tryDemo"
                 data-phone="01700000001" data-password="demo1234"><?= icon('user') ?><?= __('Try the demo account') ?></button>
-        <p class="small muted" id="demoPin" hidden><?= __('Filled in for you. When a payment asks for a PIN, use') ?> <strong>482915</strong>.</p>
+        <div id="demoPin" hidden>
+          <p class="small muted"><?= __('Filled in for you. When a payment asks for a PIN, use') ?></p>
+          <span class="pin-badge"><span>482915</span>
+            <button type="button" data-copy="482915" data-done="<?= e(__('Copied')) ?>"><?= __('Copy') ?></button></span>
+        </div>
       </div>
     </div>
   </main>
