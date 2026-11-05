@@ -19,7 +19,7 @@ include __DIR__ . '/partials/head.php';
       <div class="land-wrap land-hero-in">
         <div>
           <h1 lang="bn">টাকা লাগবে?<br>চিন্তা নাই।</h1>
-          <p class="land-lead"><?= __('A demo mobile wallet. Send money, pay bills, split costs with friends and save for what matters.') ?></p>
+          <p class="land-lead"><?= __('Send money, pay bills, split costs with friends and save for what matters.') ?></p>
           <div class="land-cta">
             <a class="btn btn-brass" href="login.php?demo=1"><?= icon('user') ?><?= __('Try the demo wallet') ?></a>
             <a class="btn btn-ghost-light" href="signup.php"><?= __('Open a wallet') ?></a>

@@ -1,7 +1,7 @@
 <?php
 return [
     'text' => [
-        'A demo mobile wallet. Send money, pay bills, split costs with friends and save for what matters.' => 'একটা ডেমো মোবাইল ওয়ালেট। টাকা পাঠান, বিল দিন, বন্ধুদের সাথে খরচ ভাগ করুন, দরকারি জিনিসের জন্য জমান।',
+        'Send money, pay bills, split costs with friends and save for what matters.' => 'টাকা পাঠান, বিল দিন, বন্ধুদের সাথে খরচ ভাগ করুন, দরকারি জিনিসের জন্য জমান।',
         'Try the demo wallet' => 'ডেমো ওয়ালেট চালিয়ে দেখুন',
         'Open a wallet' => 'ওয়ালেট খুলুন',
         'A sample wallet' => 'একটা নমুনা ওয়ালেট',
