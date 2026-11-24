@@ -35,6 +35,7 @@ TakaLagbe is a Bangla-first mobile wallet built on plain PHP and MySQL for CSE37
 | Triggers | `trg_bill_payment_total` | Pay a bill and see the biller total |
 | Double-entry accounting | `lib/ledger.php` | `LEDGER.md` example |
 | Fixed-point arithmetic | `to_paisa` | Why 0.1 + 0.2 is a problem in floats |
+| Rule-based risk scoring | `risk_rules` in `lib/risk.php` | Send 12,000 to a new number, then open Risk |
 | Hashing | bcrypt for passwords, PINs and codes | `user.pin_hash` |
 | Finite fields, error correction | Reed-Solomon over GF(256) in `lib/qr.php` | The QR page |
 | Web security | CSRF, one-time tokens, CSP, sessions | `SECURITY.md` |
@@ -69,7 +70,7 @@ TakaLagbe is a Bangla-first mobile wallet built on plain PHP and MySQL for CSE37
 26. **Why no inline script?** So the CSP can say `script-src 'self'`.
 27. **How does it work without JavaScript?** Every form posts normally and every dialog is a plain link to its id.
 28. **How is the QR code made?** Byte mode, error correction level L, Reed-Solomon over GF(256), and all eight masks scored.
-29. **What do the e2e tests do?** Drive the real site over HTTP and check the database after each step, 135 checks.
+29. **What do the e2e tests do?** Drive the real site over HTTP and check the database after each step, 145 checks.
 30. **What is a race test?** Several requests released together by a barrier, to prove the locks hold.
 31. **Why workers in CI?** PHP's built-in server answers one request at a time without them.
 32. **How is the split fair?** Whole paisa: everyone else pays the same share, and the person splitting covers the odd paisa.
@@ -79,14 +80,15 @@ TakaLagbe is a Bangla-first mobile wallet built on plain PHP and MySQL for CSE37
 36. **What breaks at scale?** File sessions and a single MySQL. You would add a shared session store and read replicas.
 37. **How would you add a new payment type?** Call `move_money` with a ledger account for the other party. Nothing else touches balances.
 38. **What is idempotency here?** The one-time token. A stored idempotency key that returns the first result would be stronger.
-39. **What would you build next?** Fraud flags and maker-checker for admin actions.
+39. **What would you build next?** Maker-checker for admin actions, and scheduled payments run by a cron job.
 40. **What did you learn most from?** The QR encoder, and finding that fees left the books.
 
 ## Honest limits
 
 - No real money, SMS or bank. Demo data is made up.
 - Ledger history starts at the migration. Older rows have only an opening balance.
-- Not built: KYC tiers, scheduled payments, fraud flags, maker-checker, disputes, budgets.
+- Not built: KYC tiers, scheduled payments, maker-checker, budgets.
+- Risk flags are simple rules, not machine learning. They help a person decide; they never block.
 
 ## Contribution
 

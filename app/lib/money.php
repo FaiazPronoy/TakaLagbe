@@ -3,6 +3,7 @@
 /* Balance changes and the ledger. Everything here runs in a transaction. */
 require_once __DIR__ . '/../config/helpers.php';
 require_once __DIR__ . '/ledger.php';
+require_once __DIR__ . '/risk.php';
 
 /** Thrown when a transfer is refused. The message is safe to show. */
 class MoneyError extends RuntimeException
@@ -251,6 +252,9 @@ function log_refusal(string $from, string $to, string $type, string $category,
 function after_transfer(array $row, ?string $from, ?string $to, ?string $note): void
 {
     $amount = money($row['amount']);
+    if ($from !== null && $to !== null && $row['type'] === 'Send Money') {
+        flag_transfer($row, $from, $to);
+    }
 
     if ($to !== null) {
         $who   = $from !== null ? name_of($from) : $row['from'];

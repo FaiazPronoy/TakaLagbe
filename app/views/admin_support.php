@@ -27,6 +27,9 @@
               </div>
               <span class="badge <?= $t['issue_solved'] ? 'ok' : 'warn' ?>"><?= $t['issue_solved'] ? 'solved' : 'open' ?></span>
             </div>
+            <?php if (!empty($t['trx_id'])): ?>
+              <p class="small" data-disputed>Disputes payment <span class="mono"><?= e($t['trx_id']) ?></span></p>
+            <?php endif; ?>
             <p style="margin:var(--s4) 0;white-space:pre-wrap"><?= e($t['message']) ?></p>
 
             <?php if (!$t['issue_solved']): ?>

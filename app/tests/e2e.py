@@ -116,7 +116,7 @@ def reset_db():
                     "TRUNCATE favourites; TRUNCATE savings_goals;"
                     "TRUNCATE money_requests; TRUNCATE bill_payments;"
                     "TRUNCATE education_fee; TRUNCATE mobile_recharge;"
-                    "TRUNCATE support_messages; TRUNCATE ledger_entries; TRUNCATE otp_codes; TRUNCATE sms_outbox;"
+                    "TRUNCATE support_messages; TRUNCATE ledger_entries; TRUNCATE otp_codes; TRUNCATE sms_outbox; TRUNCATE risk_flags;"
                     "DELETE FROM account; DELETE FROM user;"
                     "UPDATE organizations SET total_received_amount=0;"
                     "UPDATE institutes SET total_received_amount=0;"
@@ -776,6 +776,42 @@ def main():
     shares = [r[0] for r in db("SELECT amount FROM money_requests WHERE requester_phone='%s'" % splitter.phone)]
     check("a split never asks for more than the bill: 100 three ways is 33.33 each from the others",
           shares == ["33.33", "33.33"], shares)
+
+    print("\n=== risk flags and disputes ===")
+    payee = User("01519000005", pw="payee2026", pin="975310")
+    signup(payee, "New", "Payee", "1234567005", "payee@test.com")
+    sender = User("01519000006", pw="sender2026", pin="531975")
+    signup(sender, "Big", "Sender", "1234567006", "sender@test.com")
+    login(sender)
+    seed_balance(sender.phone, 40000, limit=100000)
+    sender.post("send_money.php", {"receiver_phone": payee.phone, "amount": "12000", "pin": sender.pin})
+    first = val("SELECT trx_id FROM transactions WHERE transaction_to='%s' AND amount=12000 ORDER BY id LIMIT 1" % payee.phone)
+    check("a large first payment to someone new is flagged",
+          val("SELECT status FROM risk_flags WHERE trx_id='%s' AND rule='big_new_payee'" % first) == "open")
+    check("the payment itself still went through",
+          val("SELECT status FROM transactions WHERE trx_id='%s'" % first) == "success")
+    sender.post("send_money.php", {"receiver_phone": payee.phone, "amount": "12000", "pin": sender.pin})
+    second = val("SELECT trx_id FROM transactions WHERE transaction_to='%s' AND amount=12000 ORDER BY id DESC LIMIT 1" % payee.phone)
+    check("the second payment to the same person is not flagged as new",
+          val("SELECT COUNT(*) FROM risk_flags WHERE trx_id='%s' AND rule='big_new_payee'" % second) == "0")
+    adr = User("admin")
+    adr.post("admin_login.php", {"username": "admin", "password": "admin123"})
+    check("the risk page lists the flag", 'data-flag="big_new_payee"' in adr.get("admin_risk.php").text)
+    fid = val("SELECT id FROM risk_flags WHERE trx_id='%s'" % first)
+    adr.post("admin_risk.php", {"id": fid, "action": "clear"})
+    check("an admin can clear it, and that is audited",
+          val("SELECT status FROM risk_flags WHERE id=%s" % fid) == "cleared"
+          and int(val("SELECT COUNT(*) FROM audit_log WHERE action='risk_cleared'")) == 1)
+    check("a customer cannot open the risk page", sender.s.get(BASE + "/admin_risk.php", allow_redirects=False).status_code == 302)
+
+    check("a receipt offers to report a problem", "support.php?trx=%s" % first in sender.get("receipt.php?id=%s" % first).text)
+    check("the support form names the payment", "data-dispute" in sender.get("support.php?trx=%s" % first).text)
+    sender.post("support.php?trx=%s" % first, {"message": "I sent this to the wrong number by mistake.", "trx_id": first})
+    check("the ticket is tied to the payment",
+          val("SELECT trx_id FROM support_messages WHERE user_phone='%s' ORDER BY id DESC LIMIT 1" % sender.phone) == first)
+    other = val("SELECT trx_id FROM transactions WHERE transaction_from='%s' AND status='success' LIMIT 1" % c.phone)
+    r = sender.post("support.php", {"message": "Disputing someone else's payment here.", "trx_id": other})
+    check("someone else's payment cannot be disputed", "not found in your history" in r.text)
 
     print("\n=== reversing a transfer ===")
     ad = User("admin")

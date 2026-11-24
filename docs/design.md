@@ -189,7 +189,7 @@ server answers one request at a time, so the race tests would pass without
 testing anything.
 
 **`tests/e2e.py`** (Python, `requests`) drives the app over HTTP and checks the
-database after each step, 135 checks: signup, every money flow and its
+database after each step, 145 checks: signup, every money flow and its
 arithmetic, charges and cashback, limits, savings, requests, split bills, the
 admin console, CSRF and replayed forms, SQL injection, escaping, PIN and
 sign in lockouts, other people's receipts, and three races run at the same

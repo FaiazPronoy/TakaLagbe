@@ -52,6 +52,8 @@ with an admin console to run the whole system.
 - Answer support tickets
 - Audit log and failed sign in attempts
 - Ledger page that shows whether the books balance, and reverses a mistaken transfer
+- Risk queue for large first payments, night payments and near-limit payments
+- Disputes raised from a receipt arrive in support tied to the payment
 
 **Also**
 - Bangla first, with an English button
@@ -76,7 +78,7 @@ with an admin console to run the whole system.
 
 ## Database
 
-- **21 tables**, with foreign keys and CHECK rules
+- **22 tables**, with foreign keys and CHECK rules
 - **Two triggers** keep each biller's total up to date
 - One `bill_payments` table for all four bill types
 - `user` and `account` are one to one: a wallet cannot exist without its owner
@@ -147,7 +149,7 @@ The same values can come from environment variables instead (`TKL_DB_HOST`, `TKL
 
 ## Tests
 
-- `app/tests/e2e.py` runs **135 checks** through the real site, and checks the database and the ledger after each step
+- `app/tests/e2e.py` runs **145 checks** through the real site, and checks the database and the ledger after each step
 - It fires two payments at the same moment to prove the balance never goes wrong
 - `app/tests/browser_checks.py` runs **44 checks**: every page, contrast in both themes, keyboard use, no JavaScript and phone width
 

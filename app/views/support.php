@@ -16,6 +16,10 @@ include __DIR__ . '/partials/nav.php';
             <p class="small muted"><?= e(__('From {name}', ['name' => $user['firstname'] . ' ' . $user['lastname']])) ?> · <?= e($user['email']) ?></p>
             <div class="field">
               <label for="message"><?= __('What happened? Spill it.') ?></label>
+              <?php if (!empty($disputeTrx)): ?>
+                <input type="hidden" name="trx_id" value="<?= e($disputeTrx['trx_id']) ?>">
+                <p class="small muted" data-dispute><?= e(__('About payment {ref}', ['ref' => $disputeTrx['trx_id']])) ?></p>
+              <?php endif; ?>
               <textarea id="message" name="message" required minlength="10" maxlength="2000"
                         aria-describedby="msgHint"><?= e(post('message')) ?></textarea>
               <span class="hint" id="msgHint"><?= __('If it is about a payment, the reference from the receipt helps most.') ?></span>

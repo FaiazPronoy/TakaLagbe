@@ -48,6 +48,7 @@ $after = $out ? $trx['sender_balance_after'] : $trx['receiver_balance_after'];
 
     <div class="row no-print mt-5" style="justify-content:center">
       <a class="btn btn-quiet" href="account.php"><?= __('Done') ?></a>
+      <a class="btn btn-quiet" href="support.php?trx=<?= e($trx['trx_id']) ?>"><?= __('Report a problem with this payment') ?></a>
       <?php if ($out && valid_phone($trx['transaction_to'])): ?>
         <a class="btn" href="send_money.php?to=<?= e($trx['transaction_to']) ?>"><?= icon('send') ?><?= __('Send again') ?></a>
       <?php endif; ?>

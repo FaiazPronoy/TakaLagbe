@@ -8,8 +8,15 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $message = trim(post('message'));
+    $disputed = post('trx_id');
+    if ($disputed !== '' && !scalar('SELECT 1 FROM transactions WHERE trx_id = ? AND (transaction_from = ? OR transaction_to = ?)',
+                                    [$disputed, $phone, $phone])) {
+        $error = __('That payment was not found in your history.');
+    }
 
-    if (mb_strlen($message) < 10) {
+    if ($error !== '') {
+        // already explained
+    } elseif (mb_strlen($message) < 10) {
         $error = __('Please describe the problem in at least 10 characters.');
     } elseif (mb_strlen($message) > 2000) {
         $error = __('Please keep the message under 2000 characters.');
@@ -19,9 +26,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($open >= 5) {
             $error = __('You already have 5 open tickets. Please wait for a reply.');
         } else {
-            q('INSERT INTO support_messages (user_name, user_email, user_phone, message)
-               VALUES (?,?,?,?)',
-              [$user['firstname'] . ' ' . $user['lastname'], $user['email'], $phone, $message]);
+            q('INSERT INTO support_messages (user_name, user_email, user_phone, message, trx_id)
+               VALUES (?,?,?,?,?)',
+              [$user['firstname'] . ' ' . $user['lastname'], $user['email'], $phone, $message,
+               $disputed !== '' ? $disputed : null]);
             notify($phone, 'Support ticket received',
                    'We have your message and will get back to you.', 'bell');
             audit($phone, 'support_ticket', mb_substr($message, 0, 80));
@@ -30,6 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// opened from a receipt: the payment is named and sent with the message
+$disputeId = get('trx') !== '' ? get('trx') : post('trx_id');
+$disputeTrx = $disputeId !== '' ? one('SELECT trx_id FROM transactions WHERE trx_id = ? AND (transaction_from = ? OR transaction_to = ?)',
+                                      [$disputeId, $phone, $phone]) : null;
 
 $tickets = all('SELECT * FROM support_messages WHERE user_phone = ?
                 ORDER BY timestamp DESC LIMIT 20', [$phone]);

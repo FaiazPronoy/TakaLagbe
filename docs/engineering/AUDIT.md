@@ -21,8 +21,14 @@ Checked against the code on 24 November 2026, on branch `complete-v3`.
 
 ## Owner action needed
 
-The live demo at takalagbe.site.je was built from the old schema, so it may still have `admin` with the public demo password. Rotate it with `php tools/create_admin.php admin`, or in phpMyAdmin, before sharing the link again. Run `migrations/001` and `002` on the live database after a backup.
+The live demo at takalagbe.site.je was built from the old schema, so it may still have `admin` with the public demo password. Rotate it with `php tools/create_admin.php admin`, or in phpMyAdmin, before sharing the link again. Run `migrations/001`, `002` and `003` on the live database after a backup.
+
+## Added in the second pass
+
+- **Risk flags** (`lib/risk.php`, `admin_risk.php`): a large first payment to someone new, a large payment between midnight and 5 am, or most of the daily limit in one payment. A flag never blocks a payment. An admin clears it or freezes the account, and either choice is audited.
+- **Disputes**: a receipt links to a support ticket tied to that payment. Someone else's payment cannot be disputed.
+- Tests: "risk flags and disputes" in `e2e.py`.
 
 ## Not built
 
-KYC tiers, scheduled payments, fraud flags, maker-checker, disputes, budgets, trusted devices, agent portal, fixed-amount merchant QR. Savings close still needs no PIN, because the money only moves back into the owner's own wallet.
+KYC tiers, scheduled payments, maker-checker (the demo has one admin, so a second approver could not be shown), budgets, trusted devices, agent portal, fixed-amount merchant QR. Savings close still needs no PIN, because the money only moves back into the owner's own wallet.
