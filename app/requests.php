@@ -72,8 +72,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $heads = count($numbers) + 1;
-            $share = round((float) $total / $heads, 2);
-            if ($share < 1) {
+            // whole paisa: everyone else pays the same share, and the person
+            // splitting covers the odd paisa, so the shares add up to the bill
+            require_once __DIR__ . '/lib/ledger.php';
+            $shareP = intdiv(to_paisa($total), $heads);
+            $share  = $shareP / 100;
+            if ($shareP < 100) {
                 throw new MoneyError(__('Each share works out below one taka.'));
             }
             $group = 'SP' . strtoupper(bin2hex(random_bytes(4)));
@@ -84,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q('INSERT INTO money_requests
                      (requester_phone, payer_phone, amount, note, split_group)
                    VALUES (?,?,?,?,?)',
-                  [$phone, $n, $share,
+                  [$phone, $n, paisa_str($shareP),
                    ($note ?: 'Split bill') . ' (' . $heads . ' ways)', $group]);
                 notify($n, 'Split bill',
                        name_of($phone) . ' split a bill of ' . money($total)

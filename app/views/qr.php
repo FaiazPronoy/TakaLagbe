@@ -28,7 +28,7 @@ include __DIR__ . '/partials/nav.php';
           </div>
           <div class="row">
             <button class="btn" type="submit"><?= __('Update code') ?></button>
-            <button class="btn btn-quiet js-only" type="button" onclick="window.print()"><?= icon('print') ?><?= __('Print') ?></button>
+            <button class="btn btn-quiet js-only" type="button" data-print><?= icon('print') ?><?= __('Print') ?></button>
           </div>
         </form>
       </section>
@@ -48,49 +48,10 @@ include __DIR__ . '/partials/nav.php';
   </div>
 </main>
 
-<script>
-(function () {
-  var T = <?= json_encode([
+<script type="application/json" id="scan-text"><?= json_encode([
       'start' => __('Start camera'), 'stop' => __('Stop camera'),
       'notOurs' => __('That is not a TakaLagbe code.'), 'found' => __('Found {who}. Opening…'),
       'denied' => __('The camera was not allowed.'),
-  ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-  var btn = document.getElementById('scanStart'), video = document.getElementById('scanVideo');
-  var out = document.getElementById('scanResult'), stream = null, timer = null;
-  if (!btn) return;
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
-    document.getElementById('scanUnsupported').hidden = false;
-    btn.hidden = true;
-    return;
-  }
-  var detector = new BarcodeDetector({ formats: ['qr_code'] });
-  function stop() {
-    clearInterval(timer); timer = null;
-    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-    video.hidden = true;
-    btn.lastChild.textContent = T.start;
-  }
-  btn.addEventListener('click', function () {
-    if (stream) { stop(); return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
-      stream = s; video.srcObject = s; video.hidden = false; video.play();
-      btn.lastChild.textContent = T.stop;
-      timer = setInterval(function () {
-        detector.detect(video).then(function (codes) {
-          if (!codes.length) return;
-          var parts = codes[0].rawValue.split('|');
-          if (parts[0] !== 'TKL' || !/^01[3-9]\d{8}$/.test(parts[1])) {
-            out.textContent = T.notOurs;
-            return;
-          }
-          stop();
-          out.textContent = T.found.replace('{who}', parts[2] || parts[1]);
-          location.href = 'send_money.php?to=' + encodeURIComponent(parts[1])
-                        + (parts[3] ? '&amount=' + encodeURIComponent(parts[3]) : '');
-        }).catch(function () {});
-      }, 350);
-    }).catch(function () { out.textContent = T.denied; });
-  });
-})();
-</script>
+  ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script src="assets/js/scan.js?v=<?= e(APP_VERSION) ?>" defer></script>
 <?php include __DIR__ . '/partials/foot.php'; ?>

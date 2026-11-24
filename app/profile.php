@@ -36,15 +36,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!password_verify($current, $user['password_hash'])) {
             $error = __('Your current password is not right.');
-        } elseif (strlen($new) < 6) {
-            $error = __('The new password must be at least 6 characters.');
+        } elseif (strlen($new) < PASSWORD_MIN) {
+            $error = __('The new password must be at least 8 characters.');
         } elseif ($new !== $confirm) {
             $error = __('The two new passwords do not match.');
         } elseif (password_verify($new, $user['password_hash'])) {
             $error = __('The new password has to be different from the old one.');
         } else {
-            q('UPDATE user SET password_hash = ? WHERE phone = ?',
+            // other devices are signed out; this one stays in
+            q('UPDATE user SET password_hash = ?, session_version = session_version + 1 WHERE phone = ?',
               [password_hash($new, PASSWORD_BCRYPT), $phone]);
+            $_SESSION['version'] = (int) scalar('SELECT session_version FROM user WHERE phone = ?', [$phone], 0);
             notify($phone, 'Password changed',
                    'Your password was changed just now.', 'lock');
             audit($phone, 'password_changed', 'from ' . client_ip());

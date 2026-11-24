@@ -78,6 +78,15 @@ function require_login(): string
         header('Location: login.php');
         exit;
     }
+    $now = time();
+    if ($now - (int) ($_SESSION['last_seen'] ?? 0) > SESSION_IDLE_MIN * 60
+        || $now - (int) ($_SESSION['login_at'] ?? 0) > SESSION_MAX_HOURS * 3600) {
+        end_session(__('You were signed out after a while without activity. Please sign in again.'));
+    }
+    if ((int) ($_SESSION['version'] ?? 0) !== (int) $u['session_version']) {
+        end_session(__('Your password was changed, so please sign in again.'));
+    }
+    $_SESSION['last_seen'] = $now;
     if ($u['status'] === 'frozen') {
         session_unset();
         session_destroy();
@@ -107,6 +116,19 @@ function login_user(array $user): void
     $_SESSION['user_phone'] = $user['phone'];
     $_SESSION['user_name']  = $user['firstname'] . ' ' . $user['lastname'];
     $_SESSION['last_seen']  = time();
+    $_SESSION['login_at']   = time();
+    $_SESSION['version']    = (int) ($user['session_version'] ?? 0);
+}
+
+/** Ends the session and sends the person to sign in with a reason. */
+function end_session(string $message): void
+{
+    session_unset();
+    session_destroy();
+    start_session();
+    flash('error', $message);
+    header('Location: login.php');
+    exit;
 }
 
 /**
@@ -131,7 +153,14 @@ function verify_pin(string $phone, string $pin): bool
             AND attempted_at > (NOW() - INTERVAL ? MINUTE)",
         [$phone, LOGIN_LOCK_MINUTES], 0
     );
-    if ($bad >= LOGIN_MAX_ATTEMPTS) {
+    // a slow guesser who waits out the 15 minute window is caught by the daily count
+    $today = (int) scalar(
+        "SELECT COUNT(*) FROM login_attempts
+          WHERE kind = 'pin' AND identifier = ? AND successful = 0
+            AND attempted_at > (NOW() - INTERVAL 1 DAY)",
+        [$phone], 0
+    );
+    if ($bad >= LOGIN_MAX_ATTEMPTS || $today >= PIN_DAILY_MAX_WRONG) {
         q("UPDATE user SET status = 'frozen' WHERE phone = ?", [$phone]);
         notify($phone, 'Account frozen',
                'Too many wrong PIN attempts. Contact support to unfreeze.', 'lock');
@@ -159,6 +188,15 @@ function require_admin(): string
         header('Location: admin_login.php');
         exit;
     }
+    // the admin row is checked on every request, so a removed admin is out at once
+    $idle = time() - (int) ($_SESSION['admin_seen'] ?? 0) > ADMIN_IDLE_MIN * 60;
+    if ($idle || !scalar('SELECT 1 FROM admin WHERE username = ?', [$_SESSION['admin_user']])) {
+        session_unset();
+        session_destroy();
+        header('Location: admin_login.php');
+        exit;
+    }
+    $_SESSION['admin_seen'] = time();
     return $_SESSION['admin_user'];
 }
 
@@ -373,4 +411,36 @@ function redirect(string $url): void
 {
     header('Location: ' . $url);
     exit;
+}
+
+/* one-time codes */
+
+/** Makes a 6 digit code, stores its hash, and "sends" it through the demo outbox. */
+function send_code(string $phone, string $purpose): void
+{
+    q('DELETE FROM otp_codes WHERE phone = ? AND purpose = ?', [$phone, $purpose]);
+    $code = sprintf('%06d', random_int(0, 999999));
+    q('INSERT INTO otp_codes (phone, purpose, code_hash, expires_at)
+       VALUES (?, ?, ?, NOW() + INTERVAL ? MINUTE)',
+      [$phone, $purpose, password_hash($code, PASSWORD_BCRYPT), OTP_MINUTES]);
+    q('INSERT INTO sms_outbox (phone, body) VALUES (?, ?)',
+      [$phone, 'TakaLagbe code ' . $code . '. It works for ' . OTP_MINUTES . ' minutes. Never share it.']);
+}
+
+/** True once for the right code. Five wrong tries or the time running out ends it. */
+function check_code(string $phone, string $purpose, string $code): bool
+{
+    $row = one('SELECT * FROM otp_codes WHERE phone = ? AND purpose = ? AND expires_at > NOW()', [$phone, $purpose]);
+    if (!$row || !preg_match('/^\d{6}$/', $code)) {
+        return false;
+    }
+    if (password_verify($code, $row['code_hash'])) {
+        q('DELETE FROM otp_codes WHERE id = ?', [$row['id']]);
+        return true;
+    }
+    q('UPDATE otp_codes SET tries = tries + 1 WHERE id = ?', [$row['id']]);
+    if ((int) $row['tries'] + 1 >= 5) {
+        q('DELETE FROM otp_codes WHERE id = ?', [$row['id']]);
+    }
+    return false;
 }

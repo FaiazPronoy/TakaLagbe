@@ -8,7 +8,12 @@
   var root = document.documentElement;
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
-  var words = window.TKL_TEXT || {};
+  var words = {};
+  try { words = JSON.parse((document.getElementById('tkl-text') || {}).textContent || '{}'); } catch (e) {}
+  // print buttons, wired here so no page needs an inline handler
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-print]')) window.print();
+  });
   var t = function (s) { return words[s] || s; };
   var taka = function (n) {
     return '৳ ' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

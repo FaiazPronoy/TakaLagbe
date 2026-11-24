@@ -16,16 +16,7 @@ $tabTitle = !empty($frontDoor)
 <meta name="author" content="Faiaz Abrar Zaman Pronoy, Sinthia Khandoker and Md. Jahirul Islam Zishan">
 <meta name="description" content="TakaLagbe! is a mobile money wallet: send money, pay bills, save and split.">
 <title><?= e($tabTitle) ?></title>
-<script>
-(function () {
-  var d = document.documentElement;
-  d.classList.add('js');
-  var t = null;
-  try { t = localStorage.getItem('tkl-theme'); } catch (e) {}
-  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  d.setAttribute('data-theme', t);
-})();
-</script>
+<script src="assets/js/theme.js?v=<?= e(APP_VERSION) ?>"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
@@ -51,8 +42,8 @@ $__jsWords = [
     'Copied',
 ];
 ?>
-<script>window.TKL_TEXT = <?= json_encode(array_combine($__jsWords, array_map('__', $__jsWords)),
-    JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+<script type="application/json" id="tkl-text"><?= json_encode(array_combine($__jsWords, array_map('__', $__jsWords)),
+    JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="assets/js/app.js?v=<?= e(APP_VERSION) ?>" defer></script>
 </head>
 <body class="<?= e($bodyClass) ?>">

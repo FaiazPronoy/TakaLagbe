@@ -21,13 +21,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$phone, LOGIN_LOCK_MINUTES], 0
     );
 
-    if ($failed >= LOGIN_MAX_ATTEMPTS) {
+    $fromHere = (int) scalar(
+        "SELECT COUNT(*) FROM login_attempts
+          WHERE kind = 'login' AND ip = ? AND successful = 0
+            AND attempted_at > (NOW() - INTERVAL ? MINUTE)",
+        [client_ip(), LOGIN_LOCK_MINUTES], 0
+    );
+
+    if ($failed >= LOGIN_MAX_ATTEMPTS || $fromHere >= IP_MAX_FAILED_LOGINS) {
         $error = __('Too many failed attempts. Please try again in {n} minutes.', ['n' => LOGIN_LOCK_MINUTES]);
     } elseif ($phone === '' || $password === '') {
         $error = __('Please enter both your number and your password.');
     } else {
         $user = one('SELECT * FROM user WHERE phone = ?', [$phone]);
-        $ok   = $user && password_verify($password, $user['password_hash']);
+        // the same hashing work whether or not the number exists, so timing
+        // does not reveal who has an account
+        $hash = $user['password_hash'] ?? '$2y$10$abcdefghijklmnopqrstuuK3bEbm7kGWSuX2eHGhVyDP9u4pQ8eLy';
+        $ok   = password_verify($password, $hash) && $user !== null;
 
         q("INSERT INTO login_attempts (kind, identifier, ip, successful)
            VALUES ('login',?,?,?)", [$phone, client_ip(), $ok ? 1 : 0]);

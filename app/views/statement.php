@@ -9,7 +9,7 @@ $csv = 'statement.php?format=csv&from=' . urlencode($from) . '&to=' . urlencode(
       <?= page_head(__('Statement'), __('Your transactions for any period. Print it or save it as a PDF.'),
             ['history.php', __('History')],
             '<a class="btn btn-quiet" href="' . e($csv) . '">' . icon('download') . 'CSV</a>'
-          . '<button class="btn js-only" type="button" onclick="window.print()">' . icon('print') . e(__('Print or save as PDF')) . '</button>', badge: ['file', 8]) ?>
+          . '<button class="btn js-only" type="button" data-print>' . icon('print') . e(__('Print or save as PDF')) . '</button>', badge: ['file', 8]) ?>
 
       <form class="card rise mb-4" style="--n:1" method="get">
         <div class="row" style="align-items:flex-end">

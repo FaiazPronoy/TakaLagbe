@@ -116,7 +116,7 @@ def reset_db():
                     "TRUNCATE favourites; TRUNCATE savings_goals;"
                     "TRUNCATE money_requests; TRUNCATE bill_payments;"
                     "TRUNCATE education_fee; TRUNCATE mobile_recharge;"
-                    "TRUNCATE support_messages; TRUNCATE ledger_entries;"
+                    "TRUNCATE support_messages; TRUNCATE ledger_entries; TRUNCATE otp_codes; TRUNCATE sms_outbox;"
                     "DELETE FROM account; DELETE FROM user;"
                     "UPDATE organizations SET total_received_amount=0;"
                     "UPDATE institutes SET total_received_amount=0;"
@@ -726,6 +726,56 @@ def main():
     out = subprocess.run(_args([DB_NAME, "-e", "DELETE FROM user WHERE phone='%s'" % b.phone]),
                          capture_output=True, text=True)
     check("a person with bill payments cannot be deleted, so the records stay", out.returncode != 0)
+
+    print("\n=== sessions, codes and limits ===")
+    s1 = User("01519000001", pw="session2026", pin="246813")
+    signup(s1, "Two", "Devices", "1234567001", "devices@test.com")
+    login(s1)
+    s2 = User(s1.phone, pw=s1.pw, pin=s1.pin)
+    login(s2)
+    s1.post("profile.php", {"action": "password", "current_password": s1.pw,
+                            "new_password": "newsession2026", "confirm_password": "newsession2026"})
+    check("changing the password signs out the other device",
+          s2.s.get(BASE + "/account.php", allow_redirects=False).status_code == 302)
+    check("and keeps this device signed in",
+          s1.s.get(BASE + "/account.php", allow_redirects=False).status_code == 200)
+
+    r = signup(User("01519000002", pw="short1"), "Short", "Pass", "1234567002", "short@test.com")
+    check("a password under 8 characters is refused at sign up", "at least 8" in r.text)
+
+    fresh_reset = User(s1.phone)
+    r = fresh_reset.post("reset_password.php", {"Phone": s1.phone, "Nid": "1234567001", "Dob": "1999-05-05"})
+    check("the right details send a code instead of resetting at once",
+          "6 digit code" in r.text and int(val("SELECT COUNT(*) FROM sms_outbox WHERE phone='%s'" % s1.phone)) == 1)
+    check("the code is stored only as a hash",
+          val("SELECT code_hash FROM otp_codes WHERE phone='%s'" % s1.phone).startswith("$2y$"))
+    r = fresh_reset.post("reset_password.php", {"Code": "000000", "NewPassword": "resetpass2026", "ConfirmPassword": "resetpass2026"})
+    check("a wrong code changes nothing", "wrong or has run out" in r.text)
+    code = re.search(r"code (\d{6})", val("SELECT body FROM sms_outbox WHERE phone='%s' ORDER BY id DESC LIMIT 1" % s1.phone)).group(1)
+    r = fresh_reset.post("reset_password.php", {"Code": code, "NewPassword": "resetpass2026", "ConfirmPassword": "resetpass2026"})
+    check("the right code sets the new password", "Your password has been changed" in r.text)
+    check("and ends the session that was still open",
+          s1.s.get(BASE + "/account.php", allow_redirects=False).status_code == 302)
+    check("and the code cannot be used again", val("SELECT COUNT(*) FROM otp_codes WHERE phone='%s'" % s1.phone) == "0")
+
+    slow = User("01519000003", pw="slowguess2026", pin="135790")
+    signup(slow, "Slow", "Guesser", "1234567003", "slow@test.com")
+    login(slow)
+    run_sql("INSERT INTO login_attempts (kind, identifier, ip, successful, attempted_at) VALUES " +
+            ",".join("('pin','%s','1.2.3.4',0,NOW() - INTERVAL %d MINUTE)" % (slow.phone, 30 + 60 * k) for k in range(9)))
+    seed_balance(slow.phone, 1000)
+    slow.post("send_money.php", {"receiver_phone": a.phone, "amount": "10", "pin": "000000"})
+    check("ten wrong PINs in a day freeze the account, however slowly they come",
+          val("SELECT status FROM user WHERE phone='%s'" % slow.phone) == "frozen")
+
+    splitter = User("01519000004", pw="splitter2026", pin="864209")
+    signup(splitter, "Odd", "Split", "1234567004", "split@test.com")
+    login(splitter)
+    splitter.post("requests.php", {"action": "split", "total": "100", "people": "%s, %s" % (b.phone, c.phone),
+                                   "split_note": "three ways"})
+    shares = [r[0] for r in db("SELECT amount FROM money_requests WHERE requester_phone='%s'" % splitter.phone)]
+    check("a split never asks for more than the bill: 100 three ways is 33.33 each from the others",
+          shares == ["33.33", "33.33"], shares)
 
     print("\n=== reversing a transfer ===")
     ad = User("admin")

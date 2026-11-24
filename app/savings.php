@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($action === 'close') {
+            require_fresh('savings_move');   // the same kind of form as a deposit
             $goalId = (int) post('goal_id');
             $pdo = db();
             $pdo->beginTransaction();

@@ -41,7 +41,9 @@ jobs:
           sed '/^CREATE DATABASE/,/^USE /d' app/takalagbe.sql | mysql -uroot -proot takalagbe_test
       - run: pip install requests
       - name: Start the app
-        run: php -S 127.0.0.1:8080 -t app > php.log 2>&1 &
+        # without workers the built in server answers one request at a time,
+        # and the race tests would pass without anything racing
+        run: PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t app > php.log 2>&1 &
       - run: python app/tests/e2e.py
       - if: failure()
         run: cat php.log

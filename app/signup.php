@@ -55,8 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['Dob'] = __('That is not a valid date.');
         }
     }
-    if (strlen($password) < 6) {
-        $errors['Password'] = __('Password must be at least 6 characters.');
+    if (strlen($password) < PASSWORD_MIN) {
+        $errors['Password'] = __('Password must be at least 8 characters.');
     } elseif ($password !== $confirm) {
         $errors['ConfirmPassword'] = __('The two passwords do not match.');
     }

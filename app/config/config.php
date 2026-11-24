@@ -55,6 +55,13 @@ define('LOGIN_MAX_ATTEMPTS', 5);       // per phone number
 define('LOGIN_LOCK_MINUTES', 15);
 define('VELOCITY_MAX_TRX',   10);      // outgoing transfers ...
 define('VELOCITY_WINDOW_MIN', 5);      // ... allowed in this many minutes
+define('PIN_DAILY_MAX_WRONG', 10);     // slow guessing over a day also freezes
+define('IP_MAX_FAILED_LOGINS', 30);    // per address in the lock window, across numbers
+define('SESSION_IDLE_MIN', 30);        // sign out after this long with no request
+define('SESSION_MAX_HOURS', 12);       // and always after this long
+define('ADMIN_IDLE_MIN', 15);
+define('PASSWORD_MIN', 8);
+define('OTP_MINUTES', 10);
 
 /* ---- pagination -------------------------------------------------- */
 define('ROWS_PER_PAGE', 12);

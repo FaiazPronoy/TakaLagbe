@@ -12,7 +12,7 @@ $after = $out ? $trx['sender_balance_after'] : $trx['receiver_balance_after'];
   <div class="wrap narrow">
     <div class="between no-print mb-4">
       <a class="back m0" href="history.php"><?= icon('back') ?><?= __('History') ?></a>
-      <button class="btn btn-quiet btn-sm js-only" type="button" onclick="window.print()"><?= icon('print') ?><?= __('Print') ?></button>
+      <button class="btn btn-quiet btn-sm js-only" type="button" data-print><?= icon('print') ?><?= __('Print') ?></button>
     </div>
 
     <article class="receipt rise" aria-labelledby="rcTitle">

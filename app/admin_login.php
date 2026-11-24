@@ -31,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($ok) {
             session_regenerate_id(true);
             $_SESSION['admin_user'] = $admin['username'];
+            $_SESSION['admin_seen'] = time();
             audit('admin:' . $username, 'admin_login', 'signed in');
             redirect('admin_dashboard.php');
         }

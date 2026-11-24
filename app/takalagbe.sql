@@ -33,6 +33,7 @@ CREATE TABLE `user` (
   `avatar_color`  VARCHAR(7)   NOT NULL DEFAULT '#40A2E3',
   `status`        ENUM('active','frozen') NOT NULL DEFAULT 'active',
   `daily_limit`   DECIMAL(12,2) NOT NULL DEFAULT 25000.00 CHECK (`daily_limit` >= 0),
+  `session_version` INT UNSIGNED NOT NULL DEFAULT 0,  -- raised to end every open session
   `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`userid`),
   UNIQUE KEY `uq_phone` (`phone`),
@@ -324,6 +325,32 @@ CREATE TABLE `ledger_entries` (
   KEY `idx_ledger_trx` (`trx_id`),
   KEY `idx_ledger_account` (`account`),
   CONSTRAINT `chk_ledger_not_zero` CHECK (`amount_paisa` <> 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------ one-time codes
+-- A code is stored only as a hash. In this demo there is no SMS gateway, so the
+-- text that would be sent lands in sms_outbox instead.
+DROP TABLE IF EXISTS `otp_codes`;
+CREATE TABLE `otp_codes` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `phone`      VARCHAR(11)  NOT NULL,
+  `purpose`    VARCHAR(20)  NOT NULL,
+  `code_hash`  VARCHAR(255) NOT NULL,
+  `tries`      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `expires_at` DATETIME     NOT NULL,
+  `created_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_otp_phone` (`phone`, `purpose`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `sms_outbox`;
+CREATE TABLE `sms_outbox` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `phone`      VARCHAR(11)  NOT NULL,
+  `body`       VARCHAR(300) NOT NULL,
+  `created_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_sms_phone` (`phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ===================================================== reference data ==

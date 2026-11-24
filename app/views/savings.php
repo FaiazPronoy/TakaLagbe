@@ -82,6 +82,7 @@ include __DIR__ . '/partials/nav.php';
                   data-confirm="<?= e(__('Close "{goal}"? Everything in it goes back to your balance.', ['goal' => $g['title']])) ?>">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="close">
+              <?= once_field('savings_move') ?>
               <input type="hidden" name="goal_id" value="<?= (int) $g['id'] ?>">
               <button class="btn-link small" type="submit"><?= __('Close this jar') ?></button>
             </form>
