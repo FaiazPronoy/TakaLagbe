@@ -30,7 +30,7 @@ $owed    = array_sum(array_map(static fn($r) => (float) $r['amount'], $requests)
       <div class="band-copy rise">
         <p class="band-kicker"><?= e($hello) ?></p>
         <h1 id="hello"><?= e($user['firstname']) ?></h1>
-        <p class="band-line">টাকা লাগবে? পাঠাও, ভাগ করো, নয়তো জমিয়ে রাখো।</p>
+        <p class="band-line" lang="bn">টাকা লাগবে? চিন্তা নাই।</p>
         <div class="band-stats" aria-label="<?= e(__('This month')) ?>">
           <div><span class="k"><?= __('In this month') ?></span><span class="n">+ ৳<?= e(money($monthIn, false)) ?></span></div>
           <div><span class="k"><?= __('Out this month') ?></span><span class="n">− ৳<?= e(money($monthOut, false)) ?></span></div>
