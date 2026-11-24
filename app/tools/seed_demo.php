@@ -175,7 +175,7 @@ $pdo = db();
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 foreach (['transactions', 'notifications', 'login_attempts', 'audit_log', 'favourites', 'savings_goals',
           'money_requests', 'bill_payments', 'education_fee', 'mobile_recharge', 'support_messages',
-          'account', 'user'] as $table) {
+          'account', 'user', 'ledger_entries'] as $table) {
     $pdo->exec("TRUNCATE `$table`");
 }
 $pdo->exec('UPDATE organizations SET total_received_amount = 0');
@@ -316,6 +316,13 @@ q("INSERT INTO savings_goals (phone, title, target_amount, saved_amount, status,
 foreach ($balance as $phone => $b) {
     q('UPDATE account SET balance = ? WHERE phone = ?', [$b, $phone]);
 }
+// demo history is written straight to the tables, so the ledger starts from these balances
+require_once __DIR__ . '/../lib/ledger.php';
+post_opening_balances();
+
+// a local demo admin; build_hosting_sql.php refuses to export this password
+q('DELETE FROM admin');
+q('INSERT INTO admin (username, password_hash) VALUES (?, ?)', ['admin', password_hash('admin123', PASSWORD_BCRYPT)]);
 
 $req = static fn(string $by, string $of, float $amt, string $note, string $status, int $ago, ?string $grp = null)
     => q('INSERT INTO money_requests (requester_phone, payer_phone, amount, note, split_group, status, created_at)

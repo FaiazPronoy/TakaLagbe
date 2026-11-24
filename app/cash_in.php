@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $trx = move_money([
                 'from'        => null,
                 'from_ref'    => $agentId,
+                'from_account' => 'agent:' . $agentId,
                 'to'          => $phone,
                 'amount'      => (float) $amount,
                 'type'        => 'Cash In',

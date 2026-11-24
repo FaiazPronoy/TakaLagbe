@@ -2,6 +2,7 @@
 
 /* Balance changes and the ledger. Everything here runs in a transaction. */
 require_once __DIR__ . '/../config/helpers.php';
+require_once __DIR__ . '/ledger.php';
 
 /** Thrown when a transfer is refused. The message is safe to show. */
 class MoneyError extends RuntimeException
@@ -61,6 +62,8 @@ function recent_trx_count(string $phone): int
  *   fee_flat  float
  *   cashback_pct float     credited back to `from` after the debit
  *   skip_limits bool       true for internal moves such as savings
+ *   from_account string    ledger account when `from` is null, e.g. agent:AG1001
+ *   to_account   string    ledger account when `to` is null, e.g. biller:111
  *
  * @return array the ledger row that was written
  * @throws MoneyError when the transfer is refused
@@ -71,7 +74,8 @@ function move_money(array $o): array
     $to          = $o['to']           ?? null;
     $fromRef     = $o['from_ref']     ?? ($from ?? 'SYSTEM');
     $toRef       = $o['to_ref']       ?? ($to ?? 'SYSTEM');
-    $amount      = round((float) ($o['amount'] ?? 0), 2);
+    $amountP     = to_paisa($o['amount'] ?? 0);
+    $amount      = $amountP / 100;
     $type        = $o['type']         ?? 'Transfer';
     $category    = $o['category']     ?? 'Other';
     $note        = $o['note']         ?? null;
@@ -80,16 +84,22 @@ function move_money(array $o): array
     $cashbackPct = (float) ($o['cashback_pct'] ?? 0);
     $skipLimits  = (bool)  ($o['skip_limits'] ?? false);
 
-    if ($amount <= 0) {
+    if ($amountP <= 0) {
         throw new MoneyError(__('Please enter a valid amount.'));
     }
     if ($from !== null && $to !== null && $from === $to) {
         throw new MoneyError(__('You cannot send money to your own account.'));
     }
 
-    $fee      = round($amount * $feePct / 100 + $feeFlat, 2);
-    $cashback = round($amount * $cashbackPct / 100, 2);
-    $debit    = round($amount + $fee, 2);
+    // whole paisa from here on: no floating point touches a balance
+    $feeP      = percent_of($amountP, $feePct) + to_paisa($feeFlat);
+    $cashbackP = percent_of($amountP, $cashbackPct);
+    $debitP    = $amountP + $feeP;
+    $fee       = $feeP / 100;
+    $cashback  = $cashbackP / 100;
+    $debit     = $debitP / 100;
+    $fromAccount = $from !== null ? 'wallet:' . $from : ($o['from_account'] ?? 'external:' . $fromRef);
+    $toAccount   = $to !== null ? 'wallet:' . $to : ($o['to_account'] ?? 'external:' . $toRef);
 
     $pdo = db();
     // a caller may already have a transaction open, for example a bill payment
@@ -110,25 +120,25 @@ function move_money(array $o): array
             if ($row === null) {
                 throw new MoneyError(__('Account {phone} was not found.', ['phone' => mask_phone($phone)]));
             }
-            $balances[$phone] = (float) $row['balance'];
+            $balances[$phone] = to_paisa((string) $row['balance']);
         }
 
         /* --- checks that need the lock to be honest ------------------ */
         if ($from !== null) {
-            if ($balances[$from] < $debit) {
+            if ($balances[$from] < $debitP) {
                 throw new MoneyError(
                     __('Insufficient balance. You need {need} and you have {have}.',
-                       ['need' => money($debit), 'have' => money($balances[$from])])
+                       ['need' => money($debit), 'have' => money($balances[$from] / 100)])
                 );
             }
             if (!$skipLimits) {
-                $limit = (float) scalar(
+                $limit = to_paisa((string) scalar(
                     'SELECT daily_limit FROM user WHERE phone = ?', [$from], DAILY_LIMIT_DEFAULT
-                );
-                if (spent_today($from) + $debit > $limit) {
+                ));
+                if (to_paisa((string) spent_today($from)) + $debitP > $limit) {
                     throw new MoneyError(
                         __('This would cross your daily limit of {limit}. You have already moved {moved} today.',
-                           ['limit' => money($limit), 'moved' => money(spent_today($from))])
+                           ['limit' => money($limit / 100), 'moved' => money(spent_today($from))])
                     );
                 }
                 if (recent_trx_count($from) >= VELOCITY_MAX_TRX) {
@@ -143,16 +153,14 @@ function move_money(array $o): array
         $senderAfter = $receiverAfter = null;
 
         if ($from !== null) {
-            q('UPDATE account SET balance = balance - ? WHERE phone = ?', [$debit, $from]);
-            $senderAfter = round($balances[$from] - $debit, 2);
+            $afterP = $balances[$from] - $debitP + $cashbackP;
+            q('UPDATE account SET balance = ? WHERE phone = ?', [paisa_str($afterP), $from]);
+            $senderAfter = paisa_str($afterP);
         }
         if ($to !== null) {
-            q('UPDATE account SET balance = balance + ? WHERE phone = ?', [$amount, $to]);
-            $receiverAfter = round($balances[$to] + $amount, 2);
-        }
-        if ($cashback > 0 && $from !== null) {
-            q('UPDATE account SET balance = balance + ? WHERE phone = ?', [$cashback, $from]);
-            $senderAfter = round($senderAfter + $cashback, 2);
+            $afterP = $balances[$to] + $amountP;
+            q('UPDATE account SET balance = ? WHERE phone = ?', [paisa_str($afterP), $to]);
+            $receiverAfter = paisa_str($afterP);
         }
 
         /* --- ledger --------------------------------------------------- */
@@ -163,9 +171,19 @@ function move_money(array $o): array
               sender_balance_after, receiver_balance_after, note, status)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
           [$trxId, mb_substr($fromRef, 0, 120), mb_substr($toRef, 0, 120),
-           $type, $category, $amount, $fee, $cashback,
+           $type, $category, paisa_str($amountP), paisa_str($feeP), paisa_str($cashbackP),
            $senderAfter, $receiverAfter, $note === null ? null : mb_substr($note, 0, 120),
            'success']);
+
+        // the same movement, in double entry: these always add up to zero
+        $entries = [$fromAccount => -$debitP];
+        $entries[$toAccount] = ($entries[$toAccount] ?? 0) + $amountP;
+        $entries['system:fee_revenue'] = $feeP;
+        if ($cashbackP > 0) {
+            $entries['system:cashback_expense'] = -$cashbackP;
+            $entries[$fromAccount] += $cashbackP;
+        }
+        post_entries($trxId, $entries);
 
         if ($ownTransaction) {
             $pdo->commit();
@@ -180,8 +198,8 @@ function move_money(array $o): array
             'amount'   => $amount,
             'fee'      => $fee,
             'cashback' => $cashback,
-            'sender_balance_after'   => $senderAfter,
-            'receiver_balance_after' => $receiverAfter,
+            'sender_balance_after'   => $senderAfter === null ? null : (float) $senderAfter,
+            'receiver_balance_after' => $receiverAfter === null ? null : (float) $receiverAfter,
         ];
 
         after_transfer($row, $from, $to, $note);
@@ -255,4 +273,70 @@ function after_transfer(array $row, ?string $from, ?string $to, ?string $note): 
     }
     audit($from ?? $row['from'], strtolower(str_replace(' ', '_', $row['type'])),
           $row['trx_id'] . ' ' . $amount . ' to ' . $row['to']);
+}
+
+/**
+ * Undoes a transfer between two wallets with new, opposite ledger entries. The
+ * original row is never edited except to mark it reversed, so the history stays
+ * true. Only Send Money is reversible here: bills, top ups and cash leave the
+ * system and need the outside party to agree.
+ */
+function reverse_transaction(string $trxId, string $admin, string $reason): array
+{
+    $reason = trim($reason);
+    if (mb_strlen($reason) < 5) {
+        throw new MoneyError('Say why it is being reversed.');
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $trx = one('SELECT * FROM transactions WHERE trx_id = ? FOR UPDATE', [$trxId]);
+        if (!$trx) {
+            throw new MoneyError('That transaction was not found.');
+        }
+        if ($trx['status'] !== 'success') {
+            throw new MoneyError('Only a successful transaction can be reversed. This one is ' . $trx['status'] . '.');
+        }
+        if ($trx['transaction_type'] !== 'Send Money') {
+            throw new MoneyError('Only Send Money between two wallets can be reversed here.');
+        }
+        $sender = $trx['transaction_from'];
+        $receiver = $trx['transaction_to'];
+        $lock = [$sender, $receiver];
+        sort($lock);
+        $bal = [];
+        foreach ($lock as $phone) {
+            $bal[$phone] = to_paisa((string) scalar('SELECT balance FROM account WHERE phone = ? FOR UPDATE', [$phone], '0'));
+        }
+        $amountP = to_paisa((string) $trx['amount']);
+        $feeP = to_paisa((string) $trx['fee']);
+        if ($bal[$receiver] < $amountP) {
+            throw new MoneyError('The receiver no longer holds that much, so it cannot be reversed automatically.');
+        }
+        $back = 'R' . strtoupper(bin2hex(random_bytes(5)));
+        q('UPDATE account SET balance = ? WHERE phone = ?', [paisa_str($bal[$receiver] - $amountP), $receiver]);
+        q('UPDATE account SET balance = ? WHERE phone = ?', [paisa_str($bal[$sender] + $amountP + $feeP), $sender]);
+        q("INSERT INTO transactions (trx_id, transaction_from, transaction_to, transaction_type, category,
+             amount, fee, sender_balance_after, receiver_balance_after, note, status)
+           VALUES (?,?,?,?,?,?,0,?,?,?,'success')",
+          [$back, $receiver, $sender, 'Reversal', 'Transfer', paisa_str($amountP + $feeP),
+           paisa_str($bal[$receiver] - $amountP), paisa_str($bal[$sender] + $amountP + $feeP),
+           mb_substr('Reverses ' . $trxId . ': ' . $reason, 0, 120)]);
+        $entries = [];
+        foreach (all('SELECT account, amount_paisa FROM ledger_entries WHERE trx_id = ?', [$trxId]) as $row) {
+            $entries[$row['account']] = ($entries[$row['account']] ?? 0) - (int) $row['amount_paisa'];
+        }
+        post_entries($back, $entries);
+        q("UPDATE transactions SET status = 'reversed' WHERE trx_id = ?", [$trxId]);
+        audit('admin:' . $admin, 'reversal', $trxId . ' by ' . $back . ': ' . mb_substr($reason, 0, 120));
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    notify($sender, 'Transfer reversed', money($amountP / 100) . ' from ' . $trxId . ' is back in your wallet.', 'in', $amountP / 100);
+    notify($receiver, 'Transfer reversed', money($amountP / 100) . ' from ' . $trxId . ' was taken back by support.', 'out', $amountP / 100);
+    return ['reversal' => $back];
 }

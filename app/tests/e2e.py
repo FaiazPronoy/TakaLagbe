@@ -116,13 +116,16 @@ def reset_db():
                     "TRUNCATE favourites; TRUNCATE savings_goals;"
                     "TRUNCATE money_requests; TRUNCATE bill_payments;"
                     "TRUNCATE education_fee; TRUNCATE mobile_recharge;"
-                    "TRUNCATE support_messages;"
+                    "TRUNCATE support_messages; TRUNCATE ledger_entries;"
                     "DELETE FROM account; DELETE FROM user;"
                     "UPDATE organizations SET total_received_amount=0;"
                     "UPDATE institutes SET total_received_amount=0;"
                     "UPDATE merchants SET total_received_amount=0;"
                     "UPDATE agent_details SET cash_in_amount=50000;"
                     "SET FOREIGN_KEY_CHECKS=1;")
+    # the schema ships without an admin; this is the test fixture, password admin123
+    run_sql("INSERT IGNORE INTO admin (username, password_hash) VALUES "
+            "('admin','$2y$12$2E8zfqahDXux.q98sbq01.N3lqsGxveByWV6p5YbgLbI5aHFw2/Ba')")
 
 
 SEEDED = {}
@@ -132,6 +135,11 @@ def seed_balance(phone, amount, limit=None):
     sql = "UPDATE account SET balance=%s WHERE phone='%s';" % (amount, phone)
     if limit is not None:
         sql += "UPDATE user SET daily_limit=%s WHERE phone='%s';" % (limit, phone)
+    # a balance set by hand needs an opening entry, or the ledger would not match it
+    sql += ("SET @d := (SELECT ROUND(balance*100) FROM account WHERE phone='{0}') - "
+            "(SELECT COALESCE(SUM(amount_paisa),0) FROM ledger_entries WHERE account='wallet:{0}');"
+            "INSERT INTO ledger_entries (trx_id, account, amount_paisa) SELECT 'OPENING','wallet:{0}',@d FROM DUAL WHERE @d<>0;"
+            "INSERT INTO ledger_entries (trx_id, account, amount_paisa) SELECT 'OPENING','system:opening_equity',-@d FROM DUAL WHERE @d<>0;").format(phone)
     run_sql(sql)
     SEEDED[phone] = SEEDED.get(phone, 0) + float(amount) - _ledger_balance(phone)
 
@@ -689,6 +697,60 @@ def main():
 
     check("history rows are links to their receipts", 'href="receipt.php?id=' in b.get("history.php").text)
     check("the support page does not list a real company's helpline", "16247" not in b.get("support.php").text)
+
+    print("\n=== the books ===")
+    check("the whole ledger adds up to zero", val("SELECT COALESCE(SUM(amount_paisa),0) FROM ledger_entries") == "0")
+    check("every transaction's entries add up to zero",
+          val("SELECT COUNT(*) FROM (SELECT trx_id FROM ledger_entries GROUP BY trx_id HAVING SUM(amount_paisa)<>0) x") == "0")
+    unmatched = db("SELECT a.phone FROM account a LEFT JOIN (SELECT account, SUM(amount_paisa) s FROM ledger_entries "
+                   "GROUP BY account) l ON l.account=CONCAT('wallet:',a.phone) WHERE ROUND(a.balance*100)<>COALESCE(l.s,0)")
+    check("every wallet balance equals its ledger entries", not unmatched, unmatched[:3])
+    check("fee revenue on the books equals the fees charged",
+          val("SELECT COALESCE(SUM(amount_paisa),0) FROM ledger_entries WHERE account='system:fee_revenue'") ==
+          val("SELECT COALESCE(ROUND(SUM(fee)*100),0) FROM transactions WHERE status='success'"))
+    check("cashback paid out is on the books as an expense",
+          val("SELECT COALESCE(-SUM(amount_paisa),0) FROM ledger_entries WHERE account='system:cashback_expense'") ==
+          val("SELECT COALESCE(ROUND(SUM(cashback)*100),0) FROM transactions WHERE status='success'"))
+    check("a successful transfer with no entries does not exist",
+          val("SELECT COUNT(*) FROM transactions t WHERE status IN ('success','reversed') "
+              "AND NOT EXISTS (SELECT 1 FROM ledger_entries l WHERE l.trx_id=t.trx_id)") == "0")
+
+    seed_balance(c.phone, 5000)
+    c.post("cash_out.php", {"agent_id": "AG1001", "cash_out_amount": "1234.56", "pin": c.pin})
+    check("a charge is rounded to the nearest paisa, never lost in floating point",
+          val("SELECT fee FROM transactions WHERE amount=1234.56 AND transaction_type='Cash Out'") == "22.84")
+
+    out = subprocess.run(_args([DB_NAME, "-e", "UPDATE savings_goals SET saved_amount=-1 LIMIT 1"]),
+                         capture_output=True, text=True)
+    check("the database refuses a negative saved amount", out.returncode != 0)
+    out = subprocess.run(_args([DB_NAME, "-e", "DELETE FROM user WHERE phone='%s'" % b.phone]),
+                         capture_output=True, text=True)
+    check("a person with bill payments cannot be deleted, so the records stay", out.returncode != 0)
+
+    print("\n=== reversing a transfer ===")
+    ad = User("admin")
+    ad.post("admin_login.php", {"username": "admin", "password": "admin123"})
+    check("the ledger page says the books balance", 'data-ledger="balanced"' in ad.get("admin_ledger.php").text)
+    seed_balance(b.phone, 3000)
+    b.post("send_money.php", {"receiver_phone": a.phone, "amount": "700", "pin": b.pin})
+    tid = val("SELECT trx_id FROM transactions WHERE transaction_type='Send Money' AND transaction_from='%s' "
+              "AND amount=700 ORDER BY id DESC LIMIT 1" % b.phone)
+    a_before = val("SELECT balance FROM account WHERE phone='%s'" % a.phone)
+    r = ad.post("admin_ledger.php", {"trx_id": tid, "reason": "Sent to the wrong person"})
+    check("a reversal marks the original and moves the money back",
+          val("SELECT status FROM transactions WHERE trx_id='%s'" % tid) == "reversed"
+          and val("SELECT balance FROM account WHERE phone='%s'" % b.phone) == "3000.00", r.url)
+    check("the receiver gave back exactly that amount",
+          abs(float(a_before) - float(val("SELECT balance FROM account WHERE phone='%s'" % a.phone)) - 700) < 0.001)
+    r = ad.post("admin_ledger.php", {"trx_id": tid, "reason": "Trying it again"})
+    check("a transfer cannot be reversed twice", "Only a successful transaction" in r.text)
+    bill = val("SELECT trx_id FROM transactions WHERE transaction_type='Bill Pay' AND status='success' LIMIT 1")
+    r = ad.post("admin_ledger.php", {"trx_id": bill, "reason": "Want the money back"})
+    check("a bill payment cannot be reversed from here", "Only Send Money" in r.text)
+    check("the reversal is in the audit log", int(val("SELECT COUNT(*) FROM audit_log WHERE action='reversal'")) == 1)
+    check("and the books still balance afterwards",
+          val("SELECT COALESCE(SUM(amount_paisa),0) FROM ledger_entries") == "0"
+          and 'data-ledger="balanced"' in ad.get("admin_ledger.php").text)
 
     print("\n" + "=" * 62)
     print("  %d passed, %d failed" % (len(PASS), len(FAIL)))

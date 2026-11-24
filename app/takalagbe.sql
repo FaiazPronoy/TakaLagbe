@@ -32,7 +32,7 @@ CREATE TABLE `user` (
   `gender`        ENUM('Male','Female','Others') NOT NULL DEFAULT 'Others',
   `avatar_color`  VARCHAR(7)   NOT NULL DEFAULT '#40A2E3',
   `status`        ENUM('active','frozen') NOT NULL DEFAULT 'active',
-  `daily_limit`   DECIMAL(12,2) NOT NULL DEFAULT 25000.00,
+  `daily_limit`   DECIMAL(12,2) NOT NULL DEFAULT 25000.00 CHECK (`daily_limit` >= 0),
   `created_at`    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`userid`),
   UNIQUE KEY `uq_phone` (`phone`),
@@ -62,9 +62,9 @@ CREATE TABLE `transactions` (
   `transaction_to`   VARCHAR(120) NOT NULL,
   `transaction_type` VARCHAR(24)  NOT NULL,        -- Send Money / Cash In / Bill Pay ...
   `category`         VARCHAR(24)  NOT NULL DEFAULT 'Other',
-  `amount`           DECIMAL(12,2) NOT NULL,
-  `fee`              DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  `cashback`         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `amount`           DECIMAL(12,2) NOT NULL CHECK (`amount` >= 0),
+  `fee`              DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`fee` >= 0),
+  `cashback`         DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`cashback` >= 0),
   `sender_balance_after`   DECIMAL(12,2) DEFAULT NULL,
   `receiver_balance_after` DECIMAL(12,2) DEFAULT NULL,
   `note`             VARCHAR(120) DEFAULT NULL,
@@ -98,8 +98,8 @@ CREATE TABLE `savings_goals` (
   `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `phone`          VARCHAR(11)  NOT NULL,
   `title`          VARCHAR(60)  NOT NULL,
-  `target_amount`  DECIMAL(12,2) NOT NULL,
-  `saved_amount`   DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `target_amount`  DECIMAL(12,2) NOT NULL CHECK (`target_amount` > 0),
+  `saved_amount`   DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`saved_amount` >= 0),
   `deadline`       DATE DEFAULT NULL,
   `status`         ENUM('active','completed','cancelled') NOT NULL DEFAULT 'active',
   `created_at`     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -115,7 +115,7 @@ CREATE TABLE `money_requests` (
   `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `requester_phone` VARCHAR(11) NOT NULL,
   `payer_phone`     VARCHAR(11) NOT NULL,
-  `amount`          DECIMAL(12,2) NOT NULL,
+  `amount`          DECIMAL(12,2) NOT NULL CHECK (`amount` > 0),
   `note`            VARCHAR(120) DEFAULT NULL,
   `split_group`     VARCHAR(20)  DEFAULT NULL,   -- ties a split-bill batch together
   `status`          ENUM('pending','paid','declined') NOT NULL DEFAULT 'pending',
@@ -202,7 +202,7 @@ CREATE TABLE `organizations` (
   `id`                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `organization_id`       VARCHAR(20)  NOT NULL,
   `organization_name`     VARCHAR(255) NOT NULL,
-  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`total_received_amount` >= 0),
   `billtype`              VARCHAR(50)  NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_org` (`organization_id`),
@@ -214,7 +214,7 @@ CREATE TABLE `institutes` (
   `id`                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `institute_id`          VARCHAR(20)  NOT NULL,
   `institute_name`        VARCHAR(255) NOT NULL,
-  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`total_received_amount` >= 0),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_inst` (`institute_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -229,7 +229,7 @@ CREATE TABLE `bill_payments` (
   `organization_id`   VARCHAR(20)  NOT NULL,
   `organization_name` VARCHAR(255) NOT NULL,
   `consumer_no`       VARCHAR(40)  NOT NULL,   -- meter no / customer no / student id
-  `amount`            DECIMAL(12,2) NOT NULL,
+  `amount`            DECIMAL(12,2) NOT NULL CHECK (`amount` > 0),
   `month`             VARCHAR(20)  NOT NULL,
   `trx_id`            VARCHAR(14)  DEFAULT NULL,
   `payment_date`      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -240,7 +240,7 @@ CREATE TABLE `bill_payments` (
   -- one payment per bill per month; the page checks first, this stops two at once
   UNIQUE KEY `uq_bill_month` (`billtype`,`organization_id`,`consumer_no`,`month`),
   CONSTRAINT `fk_bill_payer` FOREIGN KEY (`payer_phone`)
-    REFERENCES `user`(`phone`) ON DELETE CASCADE ON UPDATE CASCADE,
+    REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_bill_org` FOREIGN KEY (`organization_id`)
     REFERENCES `organizations`(`organization_id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -254,7 +254,7 @@ CREATE TABLE `education_fee` (
   `student_id`     VARCHAR(30)  NOT NULL,
   `student_name`   VARCHAR(255) NOT NULL,
   `semester`       VARCHAR(50)  NOT NULL,
-  `amount`         DECIMAL(12,2) NOT NULL,
+  `amount`         DECIMAL(12,2) NOT NULL CHECK (`amount` > 0),
   `trx_id`         VARCHAR(14)  DEFAULT NULL,
   `timestamp`      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -262,7 +262,7 @@ CREATE TABLE `education_fee` (
   KEY `idx_edu_inst`  (`institute_id`),
   UNIQUE KEY `uq_edu_semester` (`institute_id`,`student_id`,`semester`),
   CONSTRAINT `fk_edu_payer` FOREIGN KEY (`payer_phone`)
-    REFERENCES `user`(`phone`) ON DELETE CASCADE ON UPDATE CASCADE,
+    REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_edu_inst` FOREIGN KEY (`institute_id`)
     REFERENCES `institutes`(`institute_id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -275,13 +275,13 @@ CREATE TABLE `mobile_recharge` (
   `target_phone`  VARCHAR(11) NOT NULL,
   `operator`      VARCHAR(20) NOT NULL,
   `connection`    ENUM('Prepaid','Postpaid') NOT NULL DEFAULT 'Prepaid',
-  `amount`        DECIMAL(12,2) NOT NULL,
+  `amount`        DECIMAL(12,2) NOT NULL CHECK (`amount` > 0),
   `trx_id`        VARCHAR(14) DEFAULT NULL,
   `created_at`    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_recharge_payer` (`payer_phone`,`created_at`),
   CONSTRAINT `fk_recharge_payer` FOREIGN KEY (`payer_phone`)
-    REFERENCES `user`(`phone`) ON DELETE CASCADE ON UPDATE CASCADE
+    REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------ merchants
@@ -291,8 +291,8 @@ CREATE TABLE `merchants` (
   `merchant_id`   VARCHAR(20)  NOT NULL,
   `merchant_name` VARCHAR(120) NOT NULL,
   `category`      VARCHAR(30)  NOT NULL DEFAULT 'Shopping',
-  `cashback_pct`  DECIMAL(5,2) NOT NULL DEFAULT 0.00,
-  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  `cashback_pct`  DECIMAL(5,2) NOT NULL DEFAULT 0.00 CHECK (`cashback_pct` BETWEEN 0 AND 100),
+  `total_received_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00 CHECK (`total_received_amount` >= 0),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_merchant` (`merchant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -308,6 +308,22 @@ CREATE TABLE `agent_details` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_agent` (`agent_id`),
   CONSTRAINT `chk_float_non_negative` CHECK (`cash_in_amount` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------- the ledger
+-- Double entry: every movement writes rows that add up to zero, so no taka can
+-- appear or disappear. Amounts are whole paisa, never floating point.
+DROP TABLE IF EXISTS `ledger_entries`;
+CREATE TABLE `ledger_entries` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `trx_id`       VARCHAR(14)  NOT NULL,     -- the transaction, or OPENING for a starting balance
+  `account`      VARCHAR(80)  NOT NULL,     -- wallet:017..., system:fee_revenue, agent:AG1001 ...
+  `amount_paisa` BIGINT       NOT NULL,     -- positive in, negative out
+  `created_at`   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ledger_trx` (`trx_id`),
+  KEY `idx_ledger_account` (`account`),
+  CONSTRAINT `chk_ledger_not_zero` CHECK (`amount_paisa` <> 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ===================================================== reference data ==
@@ -350,9 +366,8 @@ INSERT INTO `agent_details` (`agent_id`,`phone_number`,`cash_in_amount`) VALUES
 ('AG1002','01711000002',50000.00),
 ('AG1003','01711000003',50000.00);
 
--- admin / admin123
-INSERT INTO `admin` (`username`,`password_hash`) VALUES
-('admin','$2y$12$2E8zfqahDXux.q98sbq01.N3lqsGxveByWV6p5YbgLbI5aHFw2/Ba');
+-- No admin ships with the schema, so a public copy never has a known password.
+-- Create one with: php tools/create_admin.php <username>
 
 -- ------------------------------------------------------------- triggers
 -- The running totals used to be updated from PHP after every insert, which

@@ -41,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'from'     => $phone,
                 'to'       => null,
                 'to_ref'   => $agentId,
+                'to_account' => 'agent:' . $agentId,
                 'amount'   => (float) $amount,
                 'type'     => 'Cash Out',
                 'category' => 'Cash',

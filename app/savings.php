@@ -68,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'from'        => $phone,
                         'to'          => null,
                         'to_ref'      => 'Savings: ' . $goal['title'],
+                        'to_account'  => 'savings:' . $goalId,
                         'amount'      => (float) $amount,
                         'type'        => 'Savings',
                         'category'    => 'Savings',
@@ -90,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     move_money([
                         'from'        => null,
                         'from_ref'    => 'Savings: ' . $goal['title'],
+                        'from_account' => 'savings:' . $goalId,
                         'to'          => $phone,
                         'amount'      => (float) $amount,
                         'type'        => 'Savings Release',
@@ -126,8 +128,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     move_money([
                         'from'        => null,
                         'from_ref'    => 'Savings: ' . $goal['title'],
+                        'from_account' => 'savings:' . $goalId,
                         'to'          => $phone,
-                        'amount'      => (float) $goal['saved_amount'],
+                        'amount'      => (string) $goal['saved_amount'],
                         'type'        => 'Savings Release',
                         'category'    => 'Savings',
                         'note'        => 'Goal closed: ' . $goal['title'],

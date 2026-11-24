@@ -12,7 +12,13 @@ $schema = preg_replace('/^CREATE DATABASE.*?;\s*$/ms', '', $schema);
 $schema = preg_replace('/^USE `takalagbe`;\s*$/m', '', $schema);
 $schema = preg_replace('/^SET FOREIGN_KEY_CHECKS = 1;\s*$/m', '', $schema);
 
-$tables = ['user', 'account', 'transactions', 'favourites', 'savings_goals', 'money_requests',
+foreach (all('SELECT username, password_hash FROM admin') as $a) {
+    if (password_verify('admin123', $a['password_hash'])) {
+        exit("The admin '{$a['username']}' still has the demo password. Change it with tools/create_admin.php first.\n");
+    }
+}
+
+$tables = ['user', 'account', 'transactions', 'ledger_entries', 'favourites', 'savings_goals', 'money_requests',
            'notifications', 'login_attempts', 'audit_log', 'admin', 'support_messages',
            'merchants', 'agent_details', 'bill_payments', 'education_fee', 'mobile_recharge',
            'organizations', 'institutes'];

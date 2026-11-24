@@ -9,6 +9,7 @@ $__links = [
     'admin_merchants.php'  => ['Billers',    'merchant'],
     'admin_institutes.php' => ['Institutes', 'edu'],
     'admin_support.php'  => ['Support',    'support'],
+    'admin_ledger.php'    => ['Ledger',     'ledger'],
     'admin_audit.php'     => ['Audit',      'audit'],
 ];
 include __DIR__ . '/head.php';
