@@ -5,7 +5,6 @@ include __DIR__ . '/partials/head.php';
 ?>
 <div class="land">
  <div class="land-top">
-  <?= guilloche(32) ?>
   <header class="land-bar">
     <a class="brand" href="index.php"><span class="mark">৳</span><?= e(APP_NAME) ?></a>
     <div class="land-tools">
@@ -27,6 +26,7 @@ include __DIR__ . '/partials/head.php';
         </div>
 
         <div class="land-balance" aria-label="<?= e(__('A sample wallet')) ?>">
+          <?= guilloche(32) ?>
           <p class="small"><?= __('Demo balance') ?></p>
           <p class="land-amount">৳ 17,430<span>.16</span></p>
           <ul class="land-quick">

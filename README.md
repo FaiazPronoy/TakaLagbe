@@ -51,6 +51,7 @@ with an admin console to run the whole system.
 - Manage billers, merchants, institutes and agents
 - Answer support tickets
 - Audit log and failed sign in attempts
+- Ledger page that shows whether the books balance, and reverses a mistaken transfer
 
 **Also**
 - Bangla first, with an English button
@@ -67,18 +68,20 @@ with an admin console to run the whole system.
 - **Every query is a prepared statement**, so SQL injection does not work
 - **Every form has a CSRF token**, and money forms have a one-time token too
 - **5 wrong passwords** lock the number for 15 minutes. **5 wrong PINs** freeze the account.
-- Money columns cannot go below zero, enforced by the database itself
+- Money columns cannot go below zero, enforced by CHECK rules in the database itself
+- **Double-entry ledger**: every movement is written out of one account and into another, in whole paisa, and the books must add up to zero
+- A password reset needs a code sent to the phone, and ends every open session
 
 ---
 
 ## Database
 
-- **18 tables**, with foreign keys and CHECK rules
+- **21 tables**, with foreign keys and CHECK rules
 - **Two triggers** keep each biller's total up to date
 - One `bill_payments` table for all four bill types
 - `user` and `account` are one to one: a wallet cannot exist without its owner
 
-The full design is explained in [docs/design.md](docs/design.md).
+The full design is explained in [docs/design.md](docs/design.md), the ledger in [docs/engineering/LEDGER.md](docs/engineering/LEDGER.md), and a viva guide is in [docs/engineering/VIVA.md](docs/engineering/VIVA.md).
 
 ---
 
@@ -102,7 +105,7 @@ Fonts are the only thing loaded from outside.
 |---|---|---|
 | Customer | home page | `01700000001` / `demo1234`, PIN `482915` |
 | Second customer | home page | `01800000002` / `demo1234`, same PIN |
-| Admin | `/admin_login.php` | `admin` / `admin123` |
+| Admin | `/admin_login.php` | `admin` / `admin123`, created by the demo seed on your own computer only |
 
 The data is made up: 12 people with 6 months of activity. No real money moves.
 
@@ -144,7 +147,7 @@ The same values can come from environment variables instead (`TKL_DB_HOST`, `TKL
 
 ## Tests
 
-- `app/tests/e2e.py` runs **111 checks** through the real site, and checks the database after each step
+- `app/tests/e2e.py` runs **135 checks** through the real site, and checks the database and the ledger after each step
 - It fires two payments at the same moment to prove the balance never goes wrong
 - `app/tests/browser_checks.py` runs **44 checks**: every page, contrast in both themes, keyboard use, no JavaScript and phone width
 

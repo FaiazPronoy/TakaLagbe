@@ -43,7 +43,7 @@ moment from two threads. One succeeds, the balance lands on ৳200.
 
 ## The data model
 
-Eighteen tables. The decisions worth explaining:
+Twenty-one tables. The decisions worth explaining, plus the ledger in [engineering/LEDGER.md](engineering/LEDGER.md):
 
 - **`bill_payments` replaces four near identical tables.** `electricity_bills`,
   `gas_bills`, `water_bills` and `internet_bills` were the same six columns
@@ -110,7 +110,8 @@ ledger joins described above.
         +-----------+
 
    money_requests.split_group ties one split bill batch together
-   login_attempts, audit_log, admin are standalone
+   login_attempts, audit_log, admin, support_messages, agent_details,
+   ledger_entries, otp_codes and sms_outbox have no foreign keys
 ```
 
 ---
@@ -164,7 +165,7 @@ The look is a wallet app's: bottle green and mango on warm cream, like a new
 taka note, with a taka coin for the logo. Home opens on a green band with the
 month's money in and out beside a dark bank card holding the balance, and the
 four main actions sit on a tray across its edge. The main places live in a
-dock at the bottom on every screen size. Fonts are Poppins and Nunito, with
+dock at the bottom on every screen size. Fonts are Archivo, with
 Hind Siliguri for Bangla.
 
 Bangla lives in `lib/lang_bn.php`, keyed by the English sentence. `__()` in
@@ -188,7 +189,7 @@ server answers one request at a time, so the race tests would pass without
 testing anything.
 
 **`tests/e2e.py`** (Python, `requests`) drives the app over HTTP and checks the
-database after each step, 108 checks: signup, every money flow and its
+database after each step, 135 checks: signup, every money flow and its
 arithmetic, charges and cashback, limits, savings, requests, split bills, the
 admin console, CSRF and replayed forms, SQL injection, escaping, PIN and
 sign in lockouts, other people's receipts, and three races run at the same
