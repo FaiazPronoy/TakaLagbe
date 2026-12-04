@@ -105,7 +105,7 @@ $bad = static fn(string $k): string =>
         <button class="btn btn-block" type="submit"><?= icon('check') ?><?= __('Create my wallet') ?></button>
       </form>
 
-      <p class="center mt-4"><?= __('Already one of us?') ?> <a href="login.php"><?= __('Sign in') ?></a></p>
+      <p class="center mt-4"><?= __('Already have an account?') ?> <a href="login.php"><?= __('Sign in') ?></a></p>
     </div>
   </main>
 </div>

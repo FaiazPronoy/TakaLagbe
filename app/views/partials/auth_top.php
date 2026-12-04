@@ -17,4 +17,7 @@ include __DIR__ . '/head.php';
   </aside>
 
   <main class="auth-form" id="main">
-    <div class="auth-lang"><?= lang_button('lang-btn') ?></div>
+    <div class="auth-lang"><?= lang_button('lang-btn') ?>
+      <button class="tool theme-btn" id="themeBtn" type="button" aria-label="<?= e(__('Switch theme')) ?>" aria-pressed="false">
+        <span class="i-moon"><?= icon('moon') ?></span><span class="i-sun"><?= icon('sun') ?></span>
+      </button></div>

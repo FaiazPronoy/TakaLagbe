@@ -336,10 +336,13 @@ def main():
         np_.goto(BASE + "/requests.php")
         np_.click('a[href="#askMoney"]', force=True)
         check("a dialog opens from its link with scripting off", np_.is_visible("#askMoney .sheet"))
+        # the app allows 5 open requests per pair, so earlier runs would block this one
+        val("UPDATE money_requests SET status='declined' WHERE requester_phone='%s' AND payer_phone='%s' AND status='pending'" % (USER, OTHER))
         n0 = int(val("SELECT COUNT(*) FROM money_requests WHERE requester_phone='%s'" % USER))
         np_.fill("#from_phone", OTHER)
         np_.fill("#reqAmount", "120")
         np_.click("#askMoney button[type=submit]", force=True)
+        np_.wait_for_load_state()
         check("and its form works", int(val("SELECT COUNT(*) FROM money_requests WHERE requester_phone='%s'" % USER)) == n0 + 1)
 
         np_.goto(BASE + "/savings.php")

@@ -9,6 +9,9 @@ include __DIR__ . '/partials/head.php';
     <a class="brand" href="index.php"><span class="mark">৳</span><?= e(APP_NAME) ?></a>
     <div class="land-tools">
       <?= lang_button('lang-btn') ?>
+      <button class="tool theme-btn" id="themeBtn" type="button" aria-label="<?= e(__('Switch theme')) ?>" aria-pressed="false">
+        <span class="i-moon"><?= icon('moon') ?></span><span class="i-sun"><?= icon('sun') ?></span>
+      </button>
       <a class="btn btn-quiet" href="login.php"><?= __('Sign in') ?></a>
     </div>
   </header>
@@ -18,7 +21,7 @@ include __DIR__ . '/partials/head.php';
       <div class="land-wrap land-hero-in">
         <div>
           <h1 lang="bn">টাকা লাগবে?<br>চিন্তা নাই।</h1>
-          <p class="land-lead"><?= __('Send money, pay bills, split costs with friends and save for what matters.') ?></p>
+          <p class="land-lead"><?= __('Send money, pay bills, split costs with friends and save toward a goal.') ?></p>
           <div class="land-cta">
             <a class="btn btn-brass" href="login.php?demo=1"><?= icon('user') ?><?= __('Try the demo wallet') ?></a>
             <a class="btn btn-ghost-light" href="signup.php"><?= __('Open a wallet') ?></a>

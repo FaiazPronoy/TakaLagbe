@@ -7,7 +7,7 @@ $chosen  = ['from' => $from, 'to' => $to];
 ?>
 <main id="main" class="page">
   <div class="wrap narrow">
-    <?= page_head(__('Currency converter'), __('Rough rates for a quick idea. Planning that Kolkata or KL trip?'),
+    <?= page_head(__('Currency converter'), __('Rough rates for a quick estimate before a trip. Banks and exchange houses set their own.'),
                   ['account.php', __('Home')], badge: ['globe', 2]) ?>
 
     <form class="card rise" style="--n:1" method="get">

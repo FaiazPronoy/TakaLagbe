@@ -1,6 +1,6 @@
 <?php
 $pageTitle = __('Reset password');
-$artTitle  = __('Forgot it? Happens to everyone.');
+$artTitle  = __('Reset your PIN or password');
 $artText   = __('Your number, NID and date of birth, then a code sent to your phone. Your PIN stays as it was.');
 include __DIR__ . '/partials/auth_top.php';
 ?>

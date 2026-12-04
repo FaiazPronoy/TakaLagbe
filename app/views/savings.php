@@ -20,7 +20,7 @@ include __DIR__ . '/partials/nav.php';
     <?php if (!$goals): ?>
       <div class="card reveal">
         <?= empty_state('target', __('No jars yet'),
-              __('New laptop? Cox\'s Bazar trip? Name it, set a target, and drop in a little whenever you can.'),
+              __('Name a goal, like a new laptop or a Cox\'s Bazar trip, set a target and add a little whenever you can.'),
               '<a class="btn" href="#newGoal">' . icon('plus') . e(__('Start my first jar')) . '</a>', 3, 3) ?>
       </div>
     <?php else: ?>
@@ -51,7 +51,7 @@ include __DIR__ . '/partials/nav.php';
             <div class="meter" role="progressbar" aria-label="<?= e(__('{goal} progress', ['goal' => $g['title']])) ?>"
                  aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><span style="width:<?= $pct ?>%"></span></div>
             <p class="small muted" style="margin:var(--s2) 0 var(--s3)">
-              <?= e($left > 0 ? __('{amount} to go.', ['amount' => money($left)]) : __('You did it! Close the jar to spend it, or keep going.')) ?></p>
+              <?= e($left > 0 ? __('{amount} to go.', ['amount' => money($left)]) : __('Target reached. Close the jar to spend it, or keep adding.')) ?></p>
 
             <details class="inline">
               <summary class="btn btn-quiet btn-sm"><?= icon('exchange') ?><?= __('Add or take out') ?></summary>

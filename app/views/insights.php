@@ -11,7 +11,7 @@ foreach ($ranges as $k => $lbl) {
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Insights'), __('Where did it all go? Here\'s your last {period}.', ['period' => $ranges[$range]]), null,
+    <?= page_head(__('Insights'), __('Money in and out over the last {period}.', ['period' => $ranges[$range]]), null,
                   '<nav class="chips m0" aria-label="' . e(__('Period')) . '">' . $tabs . '</nav>', badge: ['chart', 6]) ?>
 
     <div class="grid cols-4 mb-5">

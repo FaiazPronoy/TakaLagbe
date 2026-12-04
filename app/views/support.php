@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Support'), __('Something off? Tell us. Replies land in your notifications.'), ['account.php', __('Home')], badge: ['lifebuoy', 6]) ?>
+    <?= page_head(__('Support'), __('Tell us what went wrong. Replies come to your notifications.'), ['account.php', __('Home')], badge: ['lifebuoy', 6]) ?>
     <?= error_note($error) ?>
 
     <div class="split">
@@ -15,7 +15,7 @@ include __DIR__ . '/partials/nav.php';
             <?= csrf_field() ?>
             <p class="small muted"><?= e(__('From {name}', ['name' => $user['firstname'] . ' ' . $user['lastname']])) ?> · <?= e($user['email']) ?></p>
             <div class="field">
-              <label for="message"><?= __('What happened? Spill it.') ?></label>
+              <label for="message"><?= __('What happened') ?></label>
               <?php if (!empty($disputeTrx)): ?>
                 <input type="hidden" name="trx_id" value="<?= e($disputeTrx['trx_id']) ?>">
                 <p class="small muted" data-dispute><?= e(__('About payment {ref}', ['ref' => $disputeTrx['trx_id']])) ?></p>

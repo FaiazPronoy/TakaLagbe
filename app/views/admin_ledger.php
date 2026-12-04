@@ -8,10 +8,10 @@
     <?php endif; ?>
 
     <section class="card">
-      <div class="card-h"><h2>Do the books balance?</h2></div>
+      <div class="card-h"><h2>Ledger check</h2></div>
       <p class="ledger-verdict <?= $books['balanced'] ? 'ok' : 'bad' ?>" data-ledger="<?= $books['balanced'] ? 'balanced' : 'unbalanced' ?>">
-        <?= $books['balanced'] ? 'Yes. The ledger adds up to zero and every wallet matches its entries.'
-                               : 'No. Look at the rows below before anything else.' ?>
+        <?= $books['balanced'] ? 'Balanced. The ledger adds up to zero and every wallet matches its entries.'
+                               : 'Not balanced. Look at the rows below before anything else.' ?>
       </p>
       <div class="table">
         <table>

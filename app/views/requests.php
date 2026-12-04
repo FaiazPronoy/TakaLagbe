@@ -5,7 +5,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Requests'), __('Lent someone money for lunch? Ask for it back. Dinner with the gang? Split it.'), null,
+    <?= page_head(__('Requests'), __('Ask a friend to pay you back, or split a bill between friends.'), null,
           '<a class="btn btn-quiet" href="#splitBill">' . icon('split') . e(__('Split a bill')) . '</a>'
         . '<a class="btn" href="#askMoney">' . icon('hand') . e(__('Ask for money')) . '</a>', badge: ['hand', 4]) ?>
     <?= error_note($error) ?>
@@ -23,7 +23,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
       <section class="card reveal" aria-labelledby="inTitle">
         <div class="card-h"><h2 id="inTitle"><?= icon('arrow-out') ?><?= __('People asking you') ?></h2></div>
         <?php if (!$incoming): ?>
-          <?= empty_state('check', __('All square!'), __('Nobody is chasing you for money. Enjoy it while it lasts.'), '', 3, 2) ?>
+          <?= empty_state('check', __('All settled'), __('Nobody is chasing you for money. Enjoy it while it lasts.'), '', 3, 2) ?>
         <?php else: ?>
           <ul class="rows">
             <?php foreach ($incoming as $r):
@@ -53,7 +53,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
         <div class="card-h"><h2 id="outTitle"><?= icon('arrow-in') ?><?= __('You asked them') ?></h2></div>
         <?php if (!$outgoing): ?>
           <?= empty_state('hand', __('Nothing asked yet'),
-                __('Paid for someone\'s fuchka? Ask for it back. It sits here until they pay up.'),
+                __('Ask someone to pay you back. The request stays here until they pay.'),
                 '<a class="btn btn-quiet" href="#askMoney">' . e(__('Ask for money')) . '</a>') ?>
         <?php else: ?>
           <ul class="rows">
