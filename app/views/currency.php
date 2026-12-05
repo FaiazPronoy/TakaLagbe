@@ -16,7 +16,7 @@ $chosen  = ['from' => $from, 'to' => $to];
         <input id="amount" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="<?= e($amount) ?>" required class="mono">
       </div>
       <div class="grid cols-2">
-        <?php foreach (['from' => __('From'), 'to' => __('To')] as $k => $l): ?>
+        <?php foreach (['from' => __('From currency'), 'to' => __('To currency')] as $k => $l): ?>
           <div class="field">
             <label for="<?= $k ?>"><?= e($l) ?></label>
             <select id="<?= $k ?>" name="<?= $k ?>">

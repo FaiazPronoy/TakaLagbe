@@ -29,8 +29,8 @@ $after = $out ? $trx['sender_balance_after'] : $trx['receiver_balance_after'];
         <dd class="mono"><?= e($trx['trx_id']) ?>
           <button class="tool js-only" type="button" style="display:inline-grid;width:28px;height:28px;vertical-align:middle"
                   data-copy="<?= e($trx['trx_id']) ?>" aria-label="<?= e(__('Copy reference')) ?>"><?= icon('copy') ?></button></dd>
-        <dt><?= __('From') ?></dt><dd><?= e($side($trx['transaction_from'])) ?></dd>
-        <dt><?= __('To') ?></dt><dd><?= e($side($trx['transaction_to'])) ?></dd>
+        <dt><?= __('Sender') ?></dt><dd><?= e($side($trx['transaction_from'])) ?></dd>
+        <dt><?= __('Receiver') ?></dt><dd><?= e($side($trx['transaction_to'])) ?></dd>
         <?php if ((float) $trx['fee'] > 0): ?><dt><?= __('Charge') ?></dt><dd class="num"><?= e(money($trx['fee'])) ?></dd><?php endif; ?>
         <?php if ((float) $trx['cashback'] > 0): ?><dt><?= __('Cashback') ?></dt><dd class="num pos">+ <?= e(money($trx['cashback'])) ?></dd><?php endif; ?>
         <?php if ($after !== null): ?><dt><?= __('Balance after') ?></dt><dd class="num"><?= e(money($after)) ?></dd><?php endif; ?>
