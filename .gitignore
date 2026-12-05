@@ -6,6 +6,7 @@ app/config/local.php
 # database dumps other than the schema
 *.sql
 !app/takalagbe.sql
+!app/migrations/*.sql
 
 # build copies and editor clutter
 *.zip

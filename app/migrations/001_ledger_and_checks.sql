@@ -31,12 +31,14 @@ ALTER TABLE `bill_payments` ADD CONSTRAINT `chk_bill_amount` CHECK (`amount` > 0
 ALTER TABLE `education_fee` ADD CONSTRAINT `chk_fee_amount` CHECK (`amount` > 0);
 ALTER TABLE `mobile_recharge` ADD CONSTRAINT `chk_recharge_amount` CHECK (`amount` > 0);
 
-ALTER TABLE `bill_payments` DROP FOREIGN KEY `fk_bill_payer`,
-  ADD CONSTRAINT `fk_bill_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `education_fee` DROP FOREIGN KEY `fk_edu_payer`,
-  ADD CONSTRAINT `fk_edu_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
-ALTER TABLE `mobile_recharge` DROP FOREIGN KEY `fk_recharge_payer`,
-  ADD CONSTRAINT `fk_recharge_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
+-- Drop and add in separate statements: MariaDB refuses to reuse a foreign key's
+-- name inside the same ALTER (error 1005, errno 121).
+ALTER TABLE `bill_payments` DROP FOREIGN KEY `fk_bill_payer`;
+ALTER TABLE `bill_payments` ADD CONSTRAINT `fk_bill_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `education_fee` DROP FOREIGN KEY `fk_edu_payer`;
+ALTER TABLE `education_fee` ADD CONSTRAINT `fk_edu_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `mobile_recharge` DROP FOREIGN KEY `fk_recharge_payer`;
+ALTER TABLE `mobile_recharge` ADD CONSTRAINT `fk_recharge_payer` FOREIGN KEY (`payer_phone`) REFERENCES `user`(`phone`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Today's balances become opening entries, balanced against system:opening_equity,
 -- so the ledger agrees with every wallet from this moment on.
