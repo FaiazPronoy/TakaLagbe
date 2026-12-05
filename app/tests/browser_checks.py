@@ -228,6 +228,23 @@ def main():
               head.find("data-theme") < head.find("app.css"))
         page.click("#themeBtn")
 
+        # the front page and the sign in pages have their own theme button; a page
+        # that loads app.js twice wires it twice and every click undoes itself
+        signed_out = anon.new_page()
+        for path in ("/", "/login.php", "/signup.php"):
+            signed_out.goto(BASE + path)
+            scripts = signed_out.evaluate("document.querySelectorAll('script[src*=\"app.js\"]').length")
+            before = signed_out.get_attribute("html", "data-theme")
+            btn = signed_out.locator("#themeBtn")
+            shown = btn.count() == 1 and btn.is_visible()
+            if shown:
+                btn.click(timeout=5000)
+            after = signed_out.get_attribute("html", "data-theme")
+            check("the theme button works on %s and app.js loads once" % path,
+                  shown and before != after and scripts == 1,
+                  (signed_out.url, shown, before, after, scripts))
+        signed_out.close()
+
         page.goto(BASE + "/account.php")
         page.keyboard.press("Tab")
         check("the first Tab lands on the skip link",

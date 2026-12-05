@@ -103,6 +103,5 @@ include __DIR__ . '/partials/head.php';
     <?= __('Made by Faiaz Abrar Zaman Pronoy, Sinthia Khandoker and Md. Jahirul Islam Zishan. All rights reserved.') ?>
   </footer>
 </div>
-<script src="assets/js/app.js?v=<?= e(APP_VERSION) ?>"></script>
 </body>
 </html>
