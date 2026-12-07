@@ -1,6 +1,6 @@
 <footer class="foot">
   <div class="wrap">
-    <span>© <?= date('Y') ?> <strong><?= e(APP_NAME) ?></strong> <?= __('· Send. Pay. Save.') ?></span>
+    <span>© <?= date('Y') ?> <strong><?= e(APP_NAME) ?></strong> <?= __('· Made in Dhaka.') ?></span>
     <?php if (($bodyClass ?? '') !== 'admin'): ?>
       <nav aria-label="<?= e(__('Footer')) ?>">
         <a href="about.php"><?= __('About') ?></a>

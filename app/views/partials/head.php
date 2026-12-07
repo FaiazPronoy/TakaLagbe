@@ -16,6 +16,9 @@ $tabTitle = !empty($frontDoor)
 <meta name="author" content="Faiaz Abrar Zaman Pronoy, Sinthia Khandoker and Md. Jahirul Islam Zishan">
 <meta name="description" content="TakaLagbe! is a mobile money wallet: send money, pay bills, save and split.">
 <title><?= e($tabTitle) ?></title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="<?= e($tabTitle) ?>">
+<meta property="og:description" content="TakaLagbe! is a mobile money wallet: send money, pay bills, save and split.">
 <script src="assets/js/theme.js?v=<?= e(APP_VERSION) ?>"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -84,11 +84,11 @@
     --ink:#ECF5EF; --ink-2:#AFC7BA;
     --brand:#6FD3A8; --brand-2:#A6E8CB; --brand-soft:#123326;
     --btn:#0E7A5A; --btn-2:#0B6B4F; --on-btn:#FFFFFF;
-    --brass:#FFC23D; --brass-ink:#FFD27A;
+    --brass:#F2B140; --brass-ink:#FFD27A;
     --pos:#72C9A0; --neg:#F09A86;
     --pos-soft:#15291F; --neg-soft:#2E1A16; --warn-soft:#2A2213;
     --hero-1:#0B5A43; --hero-2:#03241A; --hero-3:#0E7053; --on-hero:#FFFFFF; --on-hero-2:#F2FAF5;
-    --focus:#FFC23D; --scrim:rgba(0,0,0,.65);
+    --focus:#F2B140; --scrim:rgba(0,0,0,.65);
 
     --t1-ink:#9DBDF5; --t1-soft:#1B2A4C;
     --t2-ink:#7FD6A7; --t2-soft:#15301F;
@@ -111,11 +111,11 @@
   --ink:#ECF5EF; --ink-2:#AFC7BA;
   --brand:#6FD3A8; --brand-2:#A6E8CB; --brand-soft:#123326;
   --btn:#0E7A5A; --btn-2:#0B6B4F; --on-btn:#FFFFFF;
-  --brass:#FFC23D; --brass-ink:#FFD27A;
+  --brass:#F2B140; --brass-ink:#FFD27A;
   --pos:#72C9A0; --neg:#F09A86;
   --pos-soft:#15291F; --neg-soft:#2E1A16; --warn-soft:#2A2213;
   --hero-1:#0B5A43; --hero-2:#03241A; --hero-3:#0E7053; --on-hero:#FFFFFF; --on-hero-2:#F2FAF5;
-  --focus:#FFC23D; --scrim:rgba(0,0,0,.65);
+  --focus:#F2B140; --scrim:rgba(0,0,0,.65);
   --t1-ink:#9DBDF5; --t1-soft:#1B2A4C;
   --t2-ink:#7FD6A7; --t2-soft:#15301F;
   --t3-ink:#F5A08A; --t3-soft:#34201B;

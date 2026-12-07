@@ -11,7 +11,7 @@ include __DIR__ . '/partials/nav.php';
 
     <?php if ($favourites): ?>
       <div class="card tight rise mb-4" style="--n:1">
-        <span class="label"><?= __('Your people, one tap away') ?></span>
+        <span class="label"><?= __('Send again to') ?></span>
         <div class="chips">
           <?php foreach ($favourites as $f): ?>
             <a class="chip" href="send_money.php?to=<?= e($f['saved_phone']) ?>"><?= e($f['label'] ?: $f['saved_phone']) ?></a>
