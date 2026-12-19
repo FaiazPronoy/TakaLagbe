@@ -8,6 +8,9 @@ app/config/local.php
 !app/takalagbe.sql
 !app/migrations/*.sql
 
+# hosting uploads, dumps and update copies made by hand
+deploy/
+
 # build copies and editor clutter
 *.zip
 .DS_Store
