@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import csv, os, re, shutil, subprocess, sys, threading
+import csv, os, re, shutil, subprocess, sys, threading, time
 from datetime import date, timedelta
 import requests
 
@@ -124,8 +124,9 @@ def reset_db():
                     "UPDATE agent_details SET cash_in_amount=50000;"
                     "SET FOREIGN_KEY_CHECKS=1;")
     # the schema ships without an admin; this is the test fixture, password admin123
-    run_sql("INSERT IGNORE INTO admin (username, password_hash) VALUES "
-            "('admin','$2y$12$2E8zfqahDXux.q98sbq01.N3lqsGxveByWV6p5YbgLbI5aHFw2/Ba')")
+    run_sql("INSERT INTO admin (username, password_hash) VALUES "
+            "('admin','$2y$12$2E8zfqahDXux.q98sbq01.N3lqsGxveByWV6p5YbgLbI5aHFw2/Ba') "
+            "ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash)")
 
 
 SEEDED = {}
@@ -837,6 +838,145 @@ def main():
     check("and the books still balance afterwards",
           val("SELECT COALESCE(SUM(amount_paisa),0) FROM ledger_entries") == "0"
           and 'data-ledger="balanced"' in ad.get("admin_ledger.php").text)
+
+    print("\n=== security review, December 2026 ===")
+    run_sql("DELETE FROM login_attempts")
+    code_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+    guess = User("01519000010", pw="guesspin2026", pin="314159")
+    signup(guess, "Guess", "Target", "1234567010", "guess@test.com")
+    login(guess)
+    for _ in range(5):
+        guess.post("profile.php", {"action": "pin", "current_pin": "000000",
+                                   "new_pin": "271828", "confirm_pin": "271828"})
+    check("five wrong PINs in the change PIN form freeze the account too",
+          val("SELECT status FROM user WHERE phone='%s'" % guess.phone) == "frozen")
+
+    keep = User("01519000011", pw="keeppass2026", pin="314159")
+    signup(keep, "Keep", "Pass", "1234567011", "keep@test.com")
+    login(keep)
+    for _ in range(5):
+        keep.post("profile.php", {"action": "password", "current_password": "not-it-at-all",
+                                  "new_password": "stolen2026", "confirm_password": "stolen2026"})
+    keep.post("profile.php", {"action": "password", "current_password": keep.pw,
+                              "new_password": "stolen2026", "confirm_password": "stolen2026"})
+    check("after five wrong current passwords even the right one has to wait",
+          login(User(keep.phone, pw=keep.pw)).url.endswith("account.php"))
+    keep.post("profile.php", {"action": "pin", "current_pin": keep.pin,
+                              "new_pin": "271828", "confirm_pin": "271828"})
+    keep.pin = "271828"
+    seed_balance(keep.phone, 500)
+    r = keep.post("send_money.php", {"receiver_phone": a.phone, "amount": "20", "pin": keep.pin})
+    check("the right current PIN still changes the PIN", "receipt.php" in r.url, r.url)
+
+    keep.post("send_money.php", {"receiver_phone": a.phone, "amount": "4321", "pin": keep.pin})
+    refused = val("SELECT trx_id FROM transactions WHERE status='failed' AND amount=4321 ORDER BY id DESC LIMIT 1")
+    login(a)
+    check("the sender still sees a refused transfer and the reason",
+          refused in keep.get("history.php").text and "480.00" in keep.get("receipt.php?id=" + refused).text)
+    check("the receiver never sees it, because the reason holds the sender's balance",
+          "receipt.php?id=" + refused not in a.get("history.php").text
+          and "receipt.php?id=" + refused not in a.get("history.php?q=" + refused).text
+          and "480.00" not in a.get("receipt.php?id=" + refused).text
+          and a.get("receipt.php?id=" + refused).status_code == 404)
+    r = a.post("support.php", {"message": "Disputing a transfer I never got.", "trx_id": refused})
+    check("and cannot open a dispute about it", "not found in your history" in r.text)
+
+    keep.post("send_money.php", {"receiver_phone": a.phone, "amount": "30", "pin": keep.pin,
+                                 "note": '=HYPERLINK("http://evil.example","refund")'})
+    cells = [c for row in csv.reader(a.get("statement.php?format=csv").text.splitlines()) for c in row]
+    check("a note cannot become a formula in the statement file",
+          any("HYPERLINK" in c for c in cells) and not [c for c in cells if c[:1] in ("=", "+", "-", "@")],
+          [c for c in cells if c[:1] in ("=", "+", "-", "@")][:2])
+
+    for target in ("/%09/evil.example", "/%0a/evil.example", "//evil.example", "/%5cevil.example"):
+        r = fresh.get(BASE + "/language.php?to=en&back=" + target, allow_redirects=False)
+        check("the language link stays on this site: " + target, r.headers.get("Location") == "index.php",
+              repr(r.headers.get("Location")))
+    r = fresh.get(BASE + "/language.php?to=en&back=%2Fhistory.php%3Fq%3Da%2520b", allow_redirects=False)
+    check("and still returns to the page it came from", r.headers["Location"] == "/history.php?q=a%20b",
+          r.headers["Location"])
+
+    def tried(kind, who):
+        return int(val("SELECT COUNT(*) FROM login_attempts WHERE kind='%s' AND identifier='%s'" % (kind, who)))
+    run_sql("DELETE FROM login_attempts")
+    for kind, page, who, form in (
+            ("login", "login.php", b.phone, {"Phone": b.phone, "Password": "wrong-guess"}),
+            ("admin", "admin_login.php", "admin", {"username": "admin", "password": "wrong-guess"})):
+        guessers = [User(who) for _ in range(16)]
+        race([(g, page, g.form(page, form)) for g in guessers])
+        check("sixteen %s guesses at once still get only five tries" % kind, tried(kind, who) <= 5, tried(kind, who))
+    run_sql("DELETE FROM login_attempts")
+
+    seed_balance(keep.phone, 500)
+    a.post("requests.php", {"action": "request", "from_phone": keep.phone, "amount": "55", "note": "race"})
+    rid = val("SELECT id FROM money_requests WHERE payer_phone='%s' ORDER BY id DESC LIMIT 1" % keep.phone)
+    form = a.form("requests.php", {"action": "cancel", "request_id": rid})
+    paying = threading.Thread(target=run_sql, args=(
+        "START TRANSACTION; UPDATE money_requests SET status='paid' WHERE id=%s; DO SLEEP(2); COMMIT;" % rid,))
+    paying.start()
+    time.sleep(0.7)
+    a.s.post(BASE + "/requests.php", data=form)
+    paying.join()
+    check("cancelling a request while it is being paid leaves it paid",
+          val("SELECT status FROM money_requests WHERE id=%s" % rid) == "paid")
+
+    old_admin = User("admin")
+    old_admin.post("admin_login.php", {"username": "admin", "password": "admin123"})
+    check("an admin session works to begin with",
+          old_admin.s.get(BASE + "/admin_users.php", allow_redirects=False).status_code == 200)
+    run_sql("UPDATE admin SET password_hash=CONCAT(password_hash, 'x') WHERE username='admin'")
+    check("a new admin password ends the sessions opened with the old one",
+          old_admin.s.get(BASE + "/admin_users.php", allow_redirects=False).status_code == 302)
+    run_sql("UPDATE admin SET password_hash=TRIM(TRAILING 'x' FROM password_hash) WHERE username='admin'")
+
+    with open(os.path.join(code_dir, "tools", "seed_demo.php"), encoding="utf-8") as fh:
+        seeded = set(re.findall(r"^    '(01\d{9})' => \['", fh.read(), re.M))
+    with open(os.path.join(code_dir, "config", "config.php"), encoding="utf-8") as fh:
+        listed = fh.read().split("DEMO_ACCOUNTS", 1)[-1].split("];", 1)[0]
+    check("every seeded demo account is on the protected list",
+          len(seeded) == 12 and seeded == set(re.findall(r"01\d{9}", listed)))
+
+    demo = User("01700000001", pw="demo1234", pin="482915")
+    signup(demo, "Demo", "Wallet", "1234567012", "demo@test.com")
+    login(demo)
+    seed_balance(demo.phone, 1000)
+    before = db("SELECT password_hash, pin_hash, email, daily_limit FROM user WHERE phone='%s'" % demo.phone)
+    demo.post("profile.php", {"action": "password", "current_password": demo.pw,
+                              "new_password": "takenover2026", "confirm_password": "takenover2026"})
+    demo.post("profile.php", {"action": "pin", "current_pin": demo.pin, "new_pin": "271828", "confirm_pin": "271828"})
+    demo.post("profile.php", {"action": "details", "email": "rude@test.com", "avatar_color": "#1E3A63"})
+    r = demo.post("profile.php", {"action": "limit", "daily_limit": "1000", "pin": demo.pin})
+    check("a visitor cannot change the shared demo account",
+          db("SELECT password_hash, pin_hash, email, daily_limit FROM user WHERE phone='%s'" % demo.phone) == before
+          and "shared demo" in r.text)
+    for _ in range(6):
+        demo.post("send_money.php", {"receiver_phone": b.phone, "amount": "10", "pin": "000000"})
+    check("or freeze it with wrong PINs", val("SELECT status FROM user WHERE phone='%s'" % demo.phone) == "active")
+    for _ in range(6):
+        login(User(demo.phone, pw="wrong-guess"))
+    check("or lock the next visitor out of it",
+          login(User(demo.phone, pw=demo.pw)).url.endswith("account.php"))
+    html = demo.get("profile.php").text
+    check("the shared demo does not show one visitor's address to the next",
+          "Recent sign ins" in html and "127.0.0.1" not in html and "::1" not in html)
+    run_sql("DELETE FROM login_attempts")
+    fresh_demo = User(demo.phone)
+    fresh_demo.post("reset_password.php", {"Phone": demo.phone, "Nid": "1234567012", "Dob": "1999-05-05"})
+    check("and its password cannot be reset", val("SELECT COUNT(*) FROM otp_codes WHERE phone='%s'" % demo.phone) == "0")
+
+    php = shutil.which("php") or r"C:\xampp\php\php.exe"
+    if os.path.isfile(os.path.join(code_dir, "config", "local.php")) or not os.path.isfile(php):
+        print("  skip the debug switch: needs php and no config/local.php")
+    else:
+        def debug(**env):
+            clean = {k: v for k, v in os.environ.items() if not k.startswith("TKL_")}
+            return subprocess.run([php, "-r", "require 'config/config.php'; echo APP_DEBUG ? 'on' : 'off';"],
+                                  cwd=code_dir, env=dict(clean, **env), capture_output=True, text=True).stdout
+        check("debug output is on for a bare local copy", debug() == "on", debug())
+        check("and off once the environment names a database", debug(TKL_DB_HOST="db.example") == "off")
+        check("TKL_DEBUG=false really means off", debug(TKL_DEBUG="false") == "off")
+        check("TKL_DEBUG=1 turns it on", debug(TKL_DB_HOST="db.example", TKL_DEBUG="1") == "on")
 
     print("\n" + "=" * 62)
     print("  %d passed, %d failed" % (len(PASS), len(FAIL)))

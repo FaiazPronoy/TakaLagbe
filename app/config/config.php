@@ -5,7 +5,8 @@
    A server keeps its own settings in config/local.php, which is never
    committed: copy local.example.php and fill it in. The TKL_* environment
    variables work too. With neither, this assumes a local XAMPP (root, no
-   password) and shows errors on screen. */
+   password) and shows errors on screen. Naming a database either way turns
+   that off, because it means this is a server. */
 $local = is_file(__DIR__ . '/local.php') ? require __DIR__ . '/local.php' : [];
 $setting = static function (string $key, $default) use ($local) {
     if (array_key_exists($key, $local)) {
@@ -23,9 +24,16 @@ define('DB_PASS', $setting('DB_PASS', ''));
 define('DB_PORT', $setting('DB_PORT', '3306'));
 
 /* ---- the server -------------------------------------------------- */
-define('APP_DEBUG', (bool) $setting('DEBUG', $local === []));
+$bare = $local === [];
+foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'HOSTS'] as $key) {
+    $bare = $bare && getenv('TKL_' . $key) === false;
+}
+// read as a word, since (bool) 'false' is true
+define('APP_DEBUG', filter_var($setting('DEBUG', $bare), FILTER_VALIDATE_BOOLEAN));
 // the host names this copy answers to; empty means any, which is fine on a laptop
-define('APP_HOSTS', (array) $setting('HOSTS', []));
+$hosts = $setting('HOSTS', []);
+define('APP_HOSTS', is_array($hosts) ? $hosts
+    : array_values(array_filter(array_map('trim', explode(',', strtolower((string) $hosts))))));
 
 ini_set('display_errors', APP_DEBUG ? '1' : '0');
 ini_set('log_errors', '1');
@@ -62,6 +70,14 @@ define('SESSION_MAX_HOURS', 12);       // and always after this long
 define('ADMIN_IDLE_MIN', 15);
 define('PASSWORD_MIN', 8);
 define('OTP_MINUTES', 10);
+
+/* The wallets tools/seed_demo.php makes. Their password and PIN are public, so
+   nobody may change them, freeze them or lock the next visitor out. */
+const DEMO_ACCOUNTS = [
+    '01700000001', '01800000002', '01500000003', '01900000004',
+    '01600000005', '01700000006', '01300000007', '01800000008',
+    '01400000009', '01900000010', '01700000011', '01600000012',
+];
 
 /* ---- pagination -------------------------------------------------- */
 define('ROWS_PER_PAGE', 12);

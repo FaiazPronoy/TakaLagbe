@@ -131,6 +131,58 @@ function end_session(string $message): void
     exit;
 }
 
+/** True for a seeded demo wallet, whose password and PIN are public. */
+function is_demo(string $phone): bool
+{
+    return in_array($phone, DEMO_ACCOUNTS, true);
+}
+
+/**
+ * Claims one try at a password before it is checked, and returns its id, or
+ * null when there are none left.
+ *
+ * The try is written down as failed first and counted second. Counting first
+ * would let many requests sent at once all see the same low count and all get
+ * a guess. A refused try is taken back out, so asking again does not make the
+ * wait longer.
+ */
+function claim_try(string $kind, string $identifier, ?int $max = LOGIN_MAX_ATTEMPTS): ?int
+{
+    q('INSERT INTO login_attempts (kind, identifier, ip, successful) VALUES (?,?,?,0)',
+      [$kind, $identifier, client_ip()]);
+    $id = (int) db()->lastInsertId();
+
+    $used = tries_used($kind, $identifier);
+    $fromHere = (int) scalar(
+        'SELECT COUNT(*) FROM login_attempts
+          WHERE kind = ? AND ip = ? AND successful = 0
+            AND attempted_at > (NOW() - INTERVAL ? MINUTE)',
+        [$kind, client_ip(), LOGIN_LOCK_MINUTES], 0
+    );
+    if (($max !== null && $used > $max) || $fromHere > IP_MAX_FAILED_LOGINS) {
+        q('DELETE FROM login_attempts WHERE id = ?', [$id]);
+        return null;
+    }
+    return $id;
+}
+
+/** Marks a claimed try as the right answer. */
+function try_worked(int $id): void
+{
+    q('UPDATE login_attempts SET successful = 1 WHERE id = ?', [$id]);
+}
+
+/** Failed tries for this name inside the lock window. */
+function tries_used(string $kind, string $identifier): int
+{
+    return (int) scalar(
+        'SELECT COUNT(*) FROM login_attempts
+          WHERE kind = ? AND identifier = ? AND successful = 0
+            AND attempted_at > (NOW() - INTERVAL ? MINUTE)',
+        [$kind, $identifier, LOGIN_LOCK_MINUTES], 0
+    );
+}
+
 /**
  * Checks the six digit transaction PIN.
  * Wrong tries are recorded, and after too many the account is frozen so a
@@ -139,20 +191,14 @@ function end_session(string $message): void
 function verify_pin(string $phone, string $pin): bool
 {
     $hash = (string) scalar('SELECT pin_hash FROM user WHERE phone = ?', [$phone], '');
-    if ($hash !== '' && password_verify($pin, $hash)) {
-        q("DELETE FROM login_attempts WHERE kind = 'pin' AND identifier = ?", [$phone]);
-        return true;
+    if (is_demo($phone)) {             // a public PIN has nothing to guess
+        return $hash !== '' && password_verify($pin, $hash);
     }
 
+    // written down before it is checked, for the reason given at claim_try()
     q("INSERT INTO login_attempts (kind, identifier, ip, successful) VALUES ('pin',?,?,0)",
       [$phone, client_ip()]);
-
-    $bad = (int) scalar(
-        "SELECT COUNT(*) FROM login_attempts
-          WHERE kind = 'pin' AND identifier = ? AND successful = 0
-            AND attempted_at > (NOW() - INTERVAL ? MINUTE)",
-        [$phone, LOGIN_LOCK_MINUTES], 0
-    );
+    $bad = tries_used('pin', $phone);
     // a slow guesser who waits out the 15 minute window is caught by the daily count
     $today = (int) scalar(
         "SELECT COUNT(*) FROM login_attempts
@@ -160,6 +206,11 @@ function verify_pin(string $phone, string $pin): bool
             AND attempted_at > (NOW() - INTERVAL 1 DAY)",
         [$phone], 0
     );
+    if ($bad <= LOGIN_MAX_ATTEMPTS && $today <= PIN_DAILY_MAX_WRONG
+        && $hash !== '' && password_verify($pin, $hash)) {
+        q("DELETE FROM login_attempts WHERE kind = 'pin' AND identifier = ?", [$phone]);
+        return true;
+    }
     if ($bad >= LOGIN_MAX_ATTEMPTS || $today >= PIN_DAILY_MAX_WRONG) {
         q("UPDATE user SET status = 'frozen' WHERE phone = ?", [$phone]);
         notify($phone, 'Account frozen',
@@ -172,13 +223,7 @@ function verify_pin(string $phone, string $pin): bool
 /** How many wrong PIN tries are left before the account freezes. */
 function pin_tries_left(string $phone): int
 {
-    $bad = (int) scalar(
-        "SELECT COUNT(*) FROM login_attempts
-          WHERE kind = 'pin' AND identifier = ? AND successful = 0
-            AND attempted_at > (NOW() - INTERVAL ? MINUTE)",
-        [$phone, LOGIN_LOCK_MINUTES], 0
-    );
-    return max(0, LOGIN_MAX_ATTEMPTS - $bad);
+    return is_demo($phone) ? 0 : max(0, LOGIN_MAX_ATTEMPTS - tries_used('pin', $phone));
 }
 
 /* admin */
@@ -188,9 +233,12 @@ function require_admin(): string
         header('Location: admin_login.php');
         exit;
     }
-    // the admin row is checked on every request, so a removed admin is out at once
-    $idle = time() - (int) ($_SESSION['admin_seen'] ?? 0) > ADMIN_IDLE_MIN * 60;
-    if ($idle || !scalar('SELECT 1 FROM admin WHERE username = ?', [$_SESSION['admin_user']])) {
+    // the admin row is checked on every request, so a removed admin is out at
+    // once, and so is a session opened with a password that has since changed
+    $idle = time() - (int) ($_SESSION['admin_seen'] ?? 0) > ADMIN_IDLE_MIN * 60
+        || time() - (int) ($_SESSION['admin_login_at'] ?? 0) > SESSION_MAX_HOURS * 3600;
+    $hash = (string) scalar('SELECT password_hash FROM admin WHERE username = ?', [$_SESSION['admin_user']], '');
+    if ($idle || $hash === '' || !hash_equals(hash('sha256', $hash), (string) ($_SESSION['admin_key'] ?? ''))) {
         session_unset();
         session_destroy();
         header('Location: admin_login.php');
@@ -199,6 +247,13 @@ function require_admin(): string
     $_SESSION['admin_seen'] = time();
     return $_SESSION['admin_user'];
 }
+
+/* transactions */
+
+/** Which rows of `transactions t` a person may see; takes their phone twice.
+    A refused transfer belongs to the sender alone: the reason it carries names
+    the sender's balance and daily limit. */
+const TRX_VISIBLE = "(t.transaction_from = ? OR (t.transaction_to = ? AND t.status <> 'failed'))";
 
 /* CSRF */
 function csrf_token(): string

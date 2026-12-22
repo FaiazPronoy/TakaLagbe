@@ -109,7 +109,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$req) {
                 throw new MoneyError(__('That request was not found.'));
             }
-            q("UPDATE money_requests SET status = 'declined' WHERE id = ?", [$id]);
+            // checked again in the update: it may have been paid a moment ago
+            $changed = q("UPDATE money_requests SET status = 'declined'
+                           WHERE id = ? AND status = 'pending'", [$id])->rowCount();
+            if ($changed === 0) {
+                throw new MoneyError(__('That request was not found.'));
+            }
 
             if ($action === 'decline') {
                 notify($req['requester_phone'], 'Request declined',

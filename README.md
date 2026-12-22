@@ -69,10 +69,12 @@ with an admin console to run the whole system.
 - **Passwords and the 6 digit PIN** are hashed with bcrypt
 - **Every query is a prepared statement**, so SQL injection does not work
 - **Every form has a CSRF token**, and money forms have a one-time token too
-- **5 wrong passwords** lock the number for 15 minutes. **5 wrong PINs** freeze the account.
+- **5 wrong passwords** lock the number for 15 minutes. **5 wrong PINs** freeze the account, in every form that asks for one. Each try is counted before it is checked, so sending many at once does not help.
 - Money columns cannot go below zero, enforced by CHECK rules in the database itself
 - **Double-entry ledger**: every movement is written out of one account and into another, in whole paisa, and the books must add up to zero
 - A password reset needs a code sent to the phone, and ends every open session
+- **A refused transfer is private to the sender**, because its reason names their balance
+- **The demo accounts are shared**, so nobody can change, freeze or lock them for the next visitor
 
 ---
 
@@ -140,8 +142,8 @@ Locally nothing is needed: without `config/local.php` the app uses XAMPP's defau
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME` | Where the MySQL database is |
 | `DB_USER`, `DB_PASS` | The database login |
-| `DEBUG` | `false` on a server, so errors are not shown to visitors |
-| `HOSTS` | Host names the app answers to |
+| `DEBUG` | Off as soon as a database is named, so visitors never see errors. Set it to `true` only while testing |
+| `HOSTS` | Host names the app answers to. With commas between them in an environment variable |
 
 The same values can come from environment variables instead (`TKL_DB_HOST`, `TKL_DB_NAME` and so on).
 
@@ -149,9 +151,9 @@ The same values can come from environment variables instead (`TKL_DB_HOST`, `TKL
 
 ## Tests
 
-- `app/tests/e2e.py` runs **145 checks** through the real site, and checks the database and the ledger after each step
+- `app/tests/e2e.py` runs **172 checks**, and 3 more under Apache, through the real site, and checks the database and the ledger after each step
 - It fires two payments at the same moment to prove the balance never goes wrong
-- `app/tests/browser_checks.py` runs **44 checks**: every page, contrast in both themes, keyboard use, no JavaScript and phone width
+- `app/tests/browser_checks.py` runs **47 checks**: every page, contrast in both themes, keyboard use, no JavaScript and phone width
 
 ---
 

@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $message = trim(post('message'));
     $disputed = post('trx_id');
-    if ($disputed !== '' && !scalar('SELECT 1 FROM transactions WHERE trx_id = ? AND (transaction_from = ? OR transaction_to = ?)',
+    if ($disputed !== '' && !scalar('SELECT 1 FROM transactions t WHERE t.trx_id = ? AND ' . TRX_VISIBLE,
                                     [$disputed, $phone, $phone])) {
         $error = __('That payment was not found in your history.');
     }
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // opened from a receipt: the payment is named and sent with the message
 $disputeId = get('trx') !== '' ? get('trx') : post('trx_id');
-$disputeTrx = $disputeId !== '' ? one('SELECT trx_id FROM transactions WHERE trx_id = ? AND (transaction_from = ? OR transaction_to = ?)',
+$disputeTrx = $disputeId !== '' ? one('SELECT t.trx_id FROM transactions t WHERE t.trx_id = ? AND ' . TRX_VISIBLE,
                                       [$disputeId, $phone, $phone]) : null;
 
 $tickets = all('SELECT * FROM support_messages WHERE user_phone = ?

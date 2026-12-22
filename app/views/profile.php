@@ -88,9 +88,9 @@ $nid = str_repeat('•', max(0, strlen($user['nid']) - 4)) . substr($user['nid']
             <input id="current_password" name="current_password" type="password" required autocomplete="current-password"></div>
           <div class="grid cols-2">
             <div class="field"><label for="new_password"><?= __('New password') ?></label>
-              <input id="new_password" name="new_password" type="password" required minlength="6" autocomplete="new-password"></div>
+              <input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password"></div>
             <div class="field"><label for="confirm_password"><?= __('Type it again') ?></label>
-              <input id="confirm_password" name="confirm_password" type="password" required minlength="6" autocomplete="new-password"></div>
+              <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password"></div>
           </div>
           <button class="btn" type="submit"><?= icon('lock') ?><?= __('Change password') ?></button>
         </form>

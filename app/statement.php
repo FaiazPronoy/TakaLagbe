@@ -40,6 +40,11 @@ $balanceAt = static function (string $moment) use ($phone): float {
 $opening = $balanceAt($from . ' 00:00:00');
 $closing = $balanceAt(date('Y-m-d', strtotime($to . ' +1 day')) . ' 00:00:00');
 
+/* Names and notes are typed by other people. A spreadsheet runs a cell that
+   starts with one of these signs as a formula, so it gets a quote in front. */
+$cell = static fn(?string $v): string =>
+    preg_match('/^\s*[=+\-@]/', (string) $v) ? "'" . $v : (string) $v;
+
 if (get('format') === 'csv') {
     $name = 'takalagbe-statement-' . $from . '-to-' . $to . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
@@ -47,7 +52,7 @@ if (get('format') === 'csv') {
 
     $fh = fopen('php://output', 'w');
     fwrite($fh, "\xEF\xBB\xBF");
-    fputcsv($fh, ['Statement for', $user['firstname'] . ' ' . $user['lastname'] . ' (' . $phone . ')']);
+    fputcsv($fh, ['Statement for', $cell($user['firstname'] . ' ' . $user['lastname'] . ' (' . $phone . ')')]);
     fputcsv($fh, ['Period', $from . ' to ' . $to]);
     fputcsv($fh, ['Opening balance', number_format($opening, 2, '.', '')]);
     fputcsv($fh, []);
@@ -62,8 +67,8 @@ if (get('format') === 'csv') {
             $t['trx_id'],
             $t['transaction_type'],
             $t['category'],
-            $out ? $t['transaction_to'] : $t['transaction_from'],
-            $t['note'],
+            $cell($out ? $t['transaction_to'] : $t['transaction_from']),
+            $cell($t['note']),
             $out ? '' : number_format((float) $t['amount'], 2, '.', ''),
             $out ? number_format((float) $t['amount'], 2, '.', '') : '',
             number_format((float) $t['fee'], 2, '.', ''),

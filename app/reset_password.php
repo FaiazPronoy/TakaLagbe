@@ -9,12 +9,6 @@ $done  = false;
 $phone = '';
 $step  = isset($_SESSION['reset_phone']) ? 'code' : 'details';
 
-$failedFor = static fn(string $p): int => (int) scalar(
-    "SELECT COUNT(*) FROM login_attempts
-      WHERE kind = 'login' AND identifier = ? AND successful = 0
-        AND attempted_at > (NOW() - INTERVAL ? MINUTE)",
-    [$p, LOGIN_LOCK_MINUTES], 0);
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
 
@@ -25,16 +19,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($step === 'details') {
         $phone = post('Phone');
-        if ($failedFor($phone) >= LOGIN_MAX_ATTEMPTS) {
+        if (is_demo($phone)) {
+            $error = __('This is a shared demo wallet, so these settings stay as they are. Make your own account to try them.');
+        } elseif (($try = claim_try('login', $phone)) === null) {
             $error = __('Too many attempts. Please try again later.');
         } else {
             $user = one('SELECT phone FROM user WHERE phone = ? AND nid = ? AND dob = ?',
                         [$phone, post('Nid'), post('Dob')]);
             if (!$user) {
-                q("INSERT INTO login_attempts (kind, identifier, ip, successful)
-                   VALUES ('login',?,?,0)", [$phone, client_ip()]);
                 $error = __('Those details do not match any account.');
             } else {
+                // right details are not a sign in, so the try is dropped, not marked as one
+                q('DELETE FROM login_attempts WHERE id = ?', [$try]);
                 send_code($phone, 'reset');
                 $_SESSION['reset_phone'] = $phone;
                 $step = 'code';
@@ -44,15 +40,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone   = $_SESSION['reset_phone'];
         $new     = post('NewPassword');
         $confirm = post('ConfirmPassword');
-        if ($failedFor($phone) >= LOGIN_MAX_ATTEMPTS) {
-            $error = __('Too many attempts. Please try again later.');
-        } elseif (strlen($new) < PASSWORD_MIN) {
+        if (strlen($new) < PASSWORD_MIN) {
             $error = __('The new password must be at least 8 characters.');
         } elseif ($new !== $confirm) {
             $error = __('The two passwords do not match.');
+        } elseif (claim_try('login', $phone) === null) {
+            $error = __('Too many attempts. Please try again later.');
         } elseif (!check_code($phone, 'reset', post('Code'))) {
-            q("INSERT INTO login_attempts (kind, identifier, ip, successful)
-               VALUES ('login',?,?,0)", [$phone, client_ip()]);
             $error = __('That code is wrong or has run out. Ask for a new one.');
         } else {
             q('UPDATE user SET password_hash = ?, session_version = session_version + 1 WHERE phone = ?',

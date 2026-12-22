@@ -77,13 +77,13 @@ $bad = static fn(string $k): string =>
         <div class="grid cols-2">
           <div class="field">
             <label for="Password"><?= __('Password') ?></label>
-            <input id="Password" name="Password" type="password" required minlength="6"
+            <input id="Password" name="Password" type="password" required minlength="8"
                    autocomplete="new-password"<?= $bad('Password') ?>>
-            <?= $err('Password') ?: '<span class="hint">' . e(__('At least 6 characters.')) . '</span>' ?>
+            <?= $err('Password') ?: '<span class="hint">' . e(__('At least 8 characters.')) . '</span>' ?>
           </div>
           <div class="field">
             <label for="ConfirmPassword"><?= __('Type it again') ?></label>
-            <input id="ConfirmPassword" name="ConfirmPassword" type="password" required minlength="6"
+            <input id="ConfirmPassword" name="ConfirmPassword" type="password" required minlength="8"
                    autocomplete="new-password"<?= $bad('ConfirmPassword') ?>>
             <?= $err('ConfirmPassword') ?>
           </div>

@@ -11,7 +11,7 @@ $from      = get('from');
 $to        = get('to');
 $page      = max(1, (int) get('page', '1'));
 
-$where  = ['(t.transaction_from = ? OR t.transaction_to = ?)'];
+$where  = [TRX_VISIBLE];
 $params = [$phone, $phone];
 
 if ($search !== '') {
@@ -66,9 +66,9 @@ $rows = all(
     $params);
 
 $types = array_column(
-    all("SELECT DISTINCT transaction_type FROM transactions
-          WHERE transaction_from = ? OR transaction_to = ?
-          ORDER BY transaction_type", [$phone, $phone]),
+    all('SELECT DISTINCT t.transaction_type FROM transactions t
+          WHERE ' . TRX_VISIBLE . '
+          ORDER BY t.transaction_type', [$phone, $phone]),
     'transaction_type');
 
 $queryFor = static function (array $override) use ($search, $type, $direction, $from, $to): string {

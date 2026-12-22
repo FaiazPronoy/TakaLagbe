@@ -29,6 +29,26 @@ The live demo at takalagbe.site.je was built from the old schema, so it may stil
 - **Disputes**: a receipt links to a support ticket tied to that payment. Someone else's payment cannot be disputed.
 - Tests: "risk flags and disputes" in `e2e.py`.
 
+## Security review, 23 December 2026
+
+Our own review of the code, not an outside audit. Each fix has a test in the "security review" section of `e2e.py`. Before the fixes the new section had 17 failing checks.
+
+| ID | Finding | Fix |
+|---|---|---|
+| S1 | The change PIN form allowed endless guesses at the current PIN | Uses `verify_pin`, so five wrong tries freeze the account |
+| S2 | A refused transfer showed the receiver the sender's balance, inside the reason | `TRX_VISIBLE`: refused rows are for the sender only, in history, receipts and disputes |
+| S3 | Anyone could change, freeze or lock the public demo accounts | `DEMO_ACCOUNTS` in `config.php`, `is_demo()` |
+| S4 | Sixteen sign in guesses sent at once were all checked, not five | `claim_try`: a try is written down first and counted second. The same for admin, reset and PIN |
+| S5 | The change password form allowed endless guesses at the current password | Five tries, counted apart from sign ins |
+| S6 | `language.php?back=/<tab>/other.site` could lead to another site | Plain characters only after one slash |
+| S7 | A note starting with `=` ran as a formula in the CSV statement | A quote is put in front |
+| S8 | Debug output, and the reset code with it, was on when settings came from environment variables, even with `TKL_DEBUG=false` | Off once a database is named, and read as a word |
+| S9 | Cancelling a request while it was being paid could mark it declined | The update checks the status again |
+| S10 | A changed admin password did not end open admin sessions | The session is tied to the password hash, with a 12 hour limit |
+| S11 | The demo profile page showed one visitor's IP address to the next | Not shown for demo accounts |
+
+Not checked: the settings on the live server, and whether its proxy hides the visitor's real address, which the per-address limit relies on.
+
 ## Not built
 
 KYC tiers, scheduled payments, maker-checker (the demo has one admin, so a second approver could not be shown), budgets, trusted devices, agent portal, fixed-amount merchant QR. Savings close still needs no PIN, because the money only moves back into the owner's own wallet.

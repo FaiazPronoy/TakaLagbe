@@ -10,6 +10,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $action = post('action');
 
+    if (is_demo($phone)) {
+        $error  = __('This is a shared demo wallet, so these settings stay as they are. Make your own account to try them.');
+        $action = '';
+    }
+
     if ($action === 'details') {
         $email  = strtolower(post('email'));
         $colour = post('avatar_color');
@@ -34,7 +39,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new     = post('new_password');
         $confirm = post('confirm_password');
 
-        if (!password_verify($current, $user['password_hash'])) {
+        // counted apart from sign ins, so a stranger guessing at the login page
+        // cannot stop the owner changing the password
+        $try   = claim_try('login', 'change:' . $phone);
+        $right = $try !== null && password_verify($current, $user['password_hash']);
+        if ($right) {
+            try_worked($try);
+        }
+
+        if ($try === null) {
+            $error = __('Too many failed attempts. Please try again in {n} minutes.', ['n' => LOGIN_LOCK_MINUTES]);
+        } elseif (!$right) {
             $error = __('Your current password is not right.');
         } elseif (strlen($new) < PASSWORD_MIN) {
             $error = __('The new password must be at least 8 characters.');
@@ -60,8 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new     = post('new_pin');
         $confirm = post('confirm_pin');
 
-        if (!password_verify($current, $user['pin_hash'])) {
-            $error = __('Your current PIN is not right.');
+        // the same check as a payment, so guessing here freezes the account as well
+        if (!verify_pin($phone, $current)) {
+            $left  = pin_tries_left($phone);
+            $error = __('Your current PIN is not right.') . ($left > 0 ? ' ' . __('{n} attempt(s) left.', ['n' => $left]) : '');
         } elseif (!valid_pin($new)) {
             $error = __('The new PIN must be exactly 6 digits.');
         } elseif ($new !== $confirm) {
@@ -97,10 +114,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $user = one('SELECT * FROM user WHERE phone = ?', [$phone]);
 
-$logins = all("SELECT * FROM login_attempts
+// a demo wallet is shared, and one visitor's address is not the next one's business
+$logins = is_demo($phone) ? [] : all("SELECT * FROM login_attempts
                 WHERE kind = 'login' AND identifier = ?
                 ORDER BY attempted_at DESC LIMIT 8", [$phone]);
-$activity = all('SELECT * FROM audit_log WHERE actor = ?
+$activity = is_demo($phone) ? [] : all('SELECT * FROM audit_log WHERE actor = ?
                  ORDER BY created_at DESC LIMIT 10', [$phone]);
 $stats = [
     'transactions' => (int) scalar("SELECT COUNT(*) FROM transactions

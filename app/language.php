@@ -10,7 +10,9 @@ setcookie('tkl_lang', $to, [
 ]);
 
 $back = (string) ($_GET['back'] ?? '');
-if (!preg_match('~^/[^/\\\\]~', $back) && $back !== '/') {
+// one slash, then plain characters only: browsers drop a tab or a line break, so
+// "/<tab>/other.site" would otherwise be read as "//other.site"
+if (!preg_match('~^/(?![/\\\\])[\x21-\x7E]*$~D', $back)) {
     $back = 'index.php';
 }
 header('Location: ' . $back);
