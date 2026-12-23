@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap narrow">
-    <?= page_head(__('Add money'), __('Pull money in from your bank or card. Free, always.'), ['account.php', __('Home')], badge: ['wallet', 2]) ?>
+    <?= page_head(__('Add money'), __('Add money from your bank or card, free of charge.'), ['account.php', __('Home')], badge: ['wallet', 2]) ?>
     <?= error_note($error) ?>
 
     <form method="post" class="card rise" style="--n:1" data-once>

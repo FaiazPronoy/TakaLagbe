@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap narrow">
-    <?= page_head(__('Tuition fee'), __('Semester fees, no charge, no queue at the accounts office.'),
+    <?= page_head(__('Tuition fee'), __('Pay semester fees with no extra charge.'),
                   ['pay_bill.php', __('All bills')], badge: ['cap', 4]) ?>
     <?= error_note($error) ?>
 

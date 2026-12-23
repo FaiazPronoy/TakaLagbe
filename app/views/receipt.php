@@ -18,7 +18,7 @@ $after = $out ? $trx['sender_balance_after'] : $trx['receiver_balance_after'];
     <article class="receipt rise" aria-labelledby="rcTitle">
       <div class="seal<?= $ok ? '' : ' bad' ?>"><?= icon($ok ? 'check' : 'x') ?></div>
       <h1 id="rcTitle" class="center" style="font-size:var(--step-2);margin-bottom:var(--s1)"><?= e(__($trx['transaction_type'])) ?></h1>
-      <p class="center muted small m0"><?= e($ok ? __('Completed') : __('Declined, nothing moved')) ?>
+      <p class="center muted small m0"><?= e($ok ? __('Completed') : __('Declined, no money was taken')) ?>
         · <?= e(short_date($trx['transaction_time'])) ?></p>
 
       <p class="big-amt <?= $ok ? ($out ? 'neg' : 'pos') : 'muted' ?>">

@@ -42,7 +42,8 @@ function __notice(string $text): string
     $text = bangla_strings()['text'][$text] ?? $text;
     foreach (bangla_strings()['patterns'] as $pattern => $bangla) {
         if (preg_match($pattern, $text)) {
-            return preg_replace($pattern, $bangla, $text);
+            $done = preg_replace($pattern, $bangla, $text);
+            return preg_match('/ bill for \w+ \d{4}$/', $text) ? local_month($done) : $done;
         }
     }
     return $text;

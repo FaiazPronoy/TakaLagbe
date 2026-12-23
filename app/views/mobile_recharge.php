@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap narrow">
-    <?= page_head(__('Mobile recharge'), __('Top up any number and get {pct}% back. Small, but it adds up.', ['pct' => CASHBACK_RECHARGE_PCT]),
+    <?= page_head(__('Mobile recharge'), __('Recharge any number and get {pct}% cashback.', ['pct' => CASHBACK_RECHARGE_PCT]),
                   ['account.php', __('Home')], badge: ['phone', 6]) ?>
     <?= error_note($error) ?>
 

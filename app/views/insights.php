@@ -55,7 +55,7 @@ foreach ($ranges as $k => $lbl) {
         <div class="card-h"><h2><?= icon('chart') ?><?= __('Where it went') ?></h2></div>
         <?php if (!$categories): ?>
           <?= empty_state('chart', __('Nothing spent yet'),
-                __('Either you are very disciplined or you haven\'t started. Spend something and it shows up here.')) ?>
+                __('Your spending will show up here after your first payment.')) ?>
         <?php else: ?>
           <?= donut_slices($categories, 170, 24, __('Spending by category')) ?>
           <ul class="legend">
@@ -73,7 +73,7 @@ foreach ($ranges as $k => $lbl) {
       <section class="card reveal">
         <div class="card-h"><h2><?= icon('users') ?><?= __('Your top people') ?></h2></div>
         <?php if (!$topPeople): ?>
-          <p class="muted small m0"><?= __('Nobody got money from you in this stretch.') ?></p>
+          <p class="muted small m0"><?= __('You sent no money in this period.') ?></p>
         <?php else: ?>
           <ul class="rows">
             <?php foreach ($topPeople as $p): ?>
@@ -89,20 +89,20 @@ foreach ($ranges as $k => $lbl) {
       </section>
 
       <section class="card reveal" style="--n:1">
-        <div class="card-h"><h2><?= icon('star') ?><?= __('Fun facts') ?></h2></div>
+        <div class="card-h"><h2><?= icon('star') ?><?= __('Highlights') ?></h2></div>
         <ul class="rows">
           <li class="entry"><span class="ico"><?= icon('calendar') ?></span>
-            <span class="body"><span class="t"><?= __('Busiest day') ?></span><span class="s"><?= __('When your wallet works hardest') ?></span></span>
+            <span class="body"><span class="t"><?= __('Busiest day') ?></span><span class="s wrap-ok"><?= __('The day you make the most payments') ?></span></span>
             <span><?= e(isset($busiestDay['d']) ? __($busiestDay['d']) : __('None yet')) ?></span></li>
           <li class="entry"><span class="ico"><?= icon('arrow-out') ?></span>
             <span class="body"><span class="t"><?= __('Largest single payment') ?></span>
-              <span class="s"><?= e($biggest ? __($biggest['transaction_type']) . ', ' . date('j M', strtotime($biggest['transaction_time'])) : __('None yet')) ?></span></span>
+              <span class="s"><?= e($biggest ? __($biggest['transaction_type']) . ', ' . local_date('j M', strtotime($biggest['transaction_time'])) : __('None yet')) ?></span></span>
             <span class="amt"><?= $biggest ? e(money($biggest['amount'])) : '' ?></span></li>
           <li class="entry"><span class="ico"><?= icon('gift') ?></span>
-            <span class="body"><span class="t"><?= __('Cashback earned') ?></span><span class="s"><?= __('Free money from recharges and shops') ?></span></span>
+            <span class="body"><span class="t"><?= __('Cashback earned') ?></span><span class="s wrap-ok"><?= __('Earned from recharges and shops') ?></span></span>
             <span class="amt pos">+ <?= e(money($cashbackEarned)) ?></span></li>
           <li class="entry"><span class="ico"><?= icon('alert') ?></span>
-            <span class="body"><span class="t"><?= __('Declined attempts') ?></span><span class="s"><?= __('Times your balance or limit said no') ?></span></span>
+            <span class="body"><span class="t"><?= __('Declined attempts') ?></span><span class="s wrap-ok"><?= __('Stopped by your balance or limit') ?></span></span>
             <span class="amt"><?= $failedCount ?></span></li>
         </ul>
         <a class="btn btn-quiet btn-block" style="margin-top:var(--s4)"

@@ -1,7 +1,7 @@
 <?php
 $pageTitle = __('Open an account');
 $frontDoor = true;
-$artTitle  = __('Your wallet, in about a minute.');
+$artTitle  = __('Open your wallet in a minute.');
 $artText   = __('Your phone number is your account number. Pick a password for signing in and a PIN for paying. That\'s it.');
 include __DIR__ . '/partials/auth_top.php';
 
@@ -11,7 +11,7 @@ $bad = static fn(string $k): string =>
     isset($errors[$k]) ? ' aria-invalid="true" aria-describedby="' . $k . '-err"' : '';
 ?>
     <div class="auth-box wide rise" style="--n:1">
-      <h2><?= __('Let\'s get you set up') ?></h2>
+      <h2><?= __('Create your account') ?></h2>
       <p class="muted"><?= __('You\'ll need to be 18+, with a Bangladeshi number and NID.') ?></p>
 
       <?php if ($errors): ?>

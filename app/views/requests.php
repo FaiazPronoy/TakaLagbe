@@ -23,7 +23,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
       <section class="card reveal" aria-labelledby="inTitle">
         <div class="card-h"><h2 id="inTitle"><?= icon('arrow-out') ?><?= __('People asking you') ?></h2></div>
         <?php if (!$incoming): ?>
-          <?= empty_state('check', __('All settled'), __('Nobody is chasing you for money. Enjoy it while it lasts.'), '', 3, 2) ?>
+          <?= empty_state('check', __('All settled'), __('You have no pending requests.'), '', 3, 2) ?>
         <?php else: ?>
           <ul class="rows">
             <?php foreach ($incoming as $r):
@@ -103,7 +103,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
       </div>
       <div class="field">
         <label for="reqNote"><?= __('What for?') ?> <span class="muted"><?= __('(optional)') ?></span></label>
-        <input id="reqNote" name="note" maxlength="120" placeholder="<?= e(__('Lunch, rickshaw fare, that concert ticket')) ?>">
+        <input id="reqNote" name="note" maxlength="120" placeholder="<?= e(__('Lunch, rickshaw fare, concert ticket')) ?>">
       </div>
       <div class="row">
         <a class="btn btn-quiet" href="#" data-close><?= __('Cancel') ?></a>
@@ -117,7 +117,7 @@ $badge = ['pending' => 'warn', 'paid' => 'ok', 'declined' => 'bad'];
   <div class="sheet">
     <a class="tool x" href="#" data-close aria-label="<?= e(__('Close')) ?>"><?= icon('x') ?></a>
     <h2 id="splitTitle"><?= __('Split a bill') ?></h2>
-    <p class="muted small"><?= __('Everyone pays the same, you included. Each person gets a request. No awkward maths.') ?></p>
+    <p class="muted small"><?= __('Everyone pays an equal share, including you. Each person gets a request.') ?></p>
     <form method="post" data-once>
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="split">

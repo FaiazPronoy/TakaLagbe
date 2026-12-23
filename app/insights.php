@@ -28,7 +28,7 @@ $trendRows = all(
             SUM(CASE WHEN transaction_to   = ? THEN amount ELSE 0 END) incoming
        FROM transactions
       WHERE (transaction_from = ? OR transaction_to = ?) AND status = 'success' AND transaction_type NOT IN ('Savings', 'Savings Release')
-        AND transaction_time >= (CURDATE() - INTERVAL 5 MONTH)
+        AND transaction_time >= DATE_FORMAT(CURDATE() - INTERVAL 5 MONTH, '%Y-%m-01')
       GROUP BY ym ORDER BY ym", [$phone, $phone, $phone, $phone]);
 
 $byMonth = [];
@@ -36,10 +36,10 @@ foreach ($trendRows as $r) {
     $byMonth[$r['ym']] = $r;
 }
 $trend = [];
-for ($i = 5; $i >= 0; $i--) {
-    $ym = date('Y-m', strtotime("-$i month"));
+foreach (array_reverse(last_months(6)) as $first) {
+    $ym = date('Y-m', $first);
     $trend[] = [
-        'label'    => date('M', strtotime($ym . '-01')),
+        'label'    => local_date('M', $first),
         'outgoing' => (float) ($byMonth[$ym]['outgoing'] ?? 0),
         'incoming' => (float) ($byMonth[$ym]['incoming'] ?? 0),
     ];

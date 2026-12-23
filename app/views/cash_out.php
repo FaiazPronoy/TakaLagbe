@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap narrow">
-    <?= page_head(__('Cash out'), __('Get real notes from an agent. {pct}% charge, same as everyone else.', ['pct' => FEE_CASH_OUT_PCT]),
+    <?= page_head(__('Cash out'), __('Withdraw cash from an agent. The charge is {pct}%.', ['pct' => FEE_CASH_OUT_PCT]),
                   ['account.php', __('Home')], badge: ['cash-out', 8]) ?>
     <?= error_note($error) ?>
 

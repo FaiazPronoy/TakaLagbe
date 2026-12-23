@@ -26,8 +26,8 @@ $actions .= '<form method="post" data-confirm="' . e(__('Delete every notificati
     <section class="card reveal" aria-label="<?= e(__('Notifications')) ?>">
       <?php if (!$rows): ?>
         <?= $filter === 'unread'
-            ? empty_state('check', __('All caught up'), __('Inbox zero energy. New stuff lands here the moment it happens.'), '', 3, 2)
-            : empty_state('bell', __('Nothing yet'), __('Money in, bills paid, someone asking for money: you hear about it here first.'), '', 3, 3) ?>
+            ? empty_state('check', __('All caught up'), __('You have no unread notifications.'), '', 3, 2)
+            : empty_state('bell', __('Nothing yet'), __('Payments, bills and money requests will show up here.'), '', 3, 3) ?>
       <?php else: ?>
         <ul class="rows">
           <?php foreach ($rows as $n): ?>

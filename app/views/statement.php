@@ -27,7 +27,7 @@ $csv = 'statement.php?format=csv&from=' . urlencode($from) . '&to=' . urlencode(
         <div>
           <span class="eyebrow"><?= e(APP_NAME) ?></span>
           <h2 class="m0"><?= __('Account statement') ?></h2>
-          <p class="small muted m0 mt-1"><?= e(__('{from} to {to}', ['from' => date('j M Y', strtotime($from)), 'to' => date('j M Y', strtotime($to))])) ?></p>
+          <p class="small muted m0 mt-1"><?= e(__('{from} to {to}', ['from' => local_date('j M Y', strtotime($from)), 'to' => local_date('j M Y', strtotime($to))])) ?></p>
         </div>
         <p class="small m0" style="text-align:right">
           <strong><?= e($user['firstname'] . ' ' . $user['lastname']) ?></strong><br>
@@ -58,7 +58,7 @@ $csv = 'statement.php?format=csv&from=' . urlencode($from) . '&to=' . urlencode(
               $out = trx_is_out($t, $phone);
               $after = $out ? $t['sender_balance_after'] : $t['receiver_balance_after']; ?>
               <tr>
-                <td class="small nowrap"><?= e(date('j M Y', strtotime($t['transaction_time']))) ?><br>
+                <td class="small nowrap"><?= e(local_date('j M Y', strtotime($t['transaction_time']))) ?><br>
                   <span class="muted"><?= e(date('g:i a', strtotime($t['transaction_time']))) ?></span></td>
                 <td><?= e(__($t['transaction_type'])) ?> · <span class="muted"><?= e($out ? __('to') : __('from')) ?></span>
                   <?= e(trx_counterparty($t, $phone)) ?><br>
@@ -87,7 +87,7 @@ $csv = 'statement.php?format=csv&from=' . urlencode($from) . '&to=' . urlencode(
       <?php endif; ?>
       <p class="small muted" style="margin:var(--s5) 0 0;border-top:1px dashed var(--line);padding-top:var(--s3)">
         <?= e(__('Generated {when} from the transaction ledger. Declined attempts are left out; they are listed in your history.',
-              ['when' => date('j M Y, g:i a')])) ?></p>
+              ['when' => local_date('j M Y, g:i a', time())])) ?></p>
     </article>
   </div>
 </main>

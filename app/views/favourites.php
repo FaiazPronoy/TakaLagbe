@@ -4,13 +4,13 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Favourites'), __('Ammu, the flatmate, the friend who always forgets. One tap from home.'), ['account.php', __('Home')],
+    <?= page_head(__('Favourites'), __('People you pay often, one tap from the home page.'), ['account.php', __('Home')],
                   '<a class="btn" href="#addFav">' . icon('plus') . e(__('Add someone')) . '</a>', badge: ['star', 5]) ?>
     <?= error_note($error) ?>
 
     <?php if ($suggestions): ?>
       <section class="card tight rise mb-5" style="--n:1">
-        <span class="label"><?= __('You send to these folks a lot. Add them?') ?></span>
+        <span class="label"><?= __('You often send money to these people. Add them?') ?></span>
         <div class="chips">
           <?php foreach ($suggestions as $s): ?>
             <form method="post">

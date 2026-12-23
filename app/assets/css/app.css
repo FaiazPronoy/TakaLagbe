@@ -706,6 +706,8 @@ details.inline .panel{background:var(--sunken);border:1px solid var(--line);bord
 .foot nav{display:flex;gap:var(--s4);flex-wrap:wrap}
 .foot .made-by{flex-basis:100%}
 .foot a{color:var(--ink-2)}
+.foot nav a,.card-h>a,.back{min-height:24px}
+.foot nav a,.card-h>a{display:inline-flex;align-items:center}
 
 .veil{position:fixed;inset:0;z-index:400;background:var(--ground);pointer-events:none;
   animation:veil .5s var(--ease) .05s both}
@@ -751,6 +753,8 @@ details.inline .panel{background:var(--sunken);border:1px solid var(--line);bord
 .auth-lang .lang-btn{background:#0B6B4F;border-color:rgba(255,255,255,.45);color:#fff}
 .auth-lang .lang-btn:hover{background:#084D39;color:#fff;border-color:#fff}
 :lang(bn) body{line-height:1.7}
+/* tight tracking suits Latin letters; Bangla letters run into each other */
+:lang(bn) :is(h1,h2,h3,small,.badge){letter-spacing:0}
 @media (max-width:480px){
   .bar-in{gap:var(--s2)}
   .bar .brand{font-size:1.25rem}

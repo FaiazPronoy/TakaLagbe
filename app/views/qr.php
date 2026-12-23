@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('QR code'), __('Show yours to get paid. Scan theirs to pay. Easy.'), ['account.php', __('Home')], badge: ['qr', 3]) ?>
+    <?= page_head(__('QR code'), __('Show your code to get paid. Scan another code to pay.'), ['account.php', __('Home')], badge: ['qr', 3]) ?>
 
     <div class="grid cols-2">
       <section class="card center rise" style="--n:1" aria-labelledby="myQr">

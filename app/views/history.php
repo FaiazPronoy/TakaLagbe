@@ -5,7 +5,7 @@ $filtered = $search !== '' || $type !== '' || $direction !== '' || $from !== '' 
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('History'), __('Every taka in and out. Even the ones that bounced, and why.'), null,
+    <?= page_head(__('History'), __('All your transactions, including failed ones and the reason.'), null,
           '<a class="btn btn-quiet" href="statement.php?' . e($queryFor([])) . '">' . icon('file') . e(__('Statement')) . '</a>'
         . '<a class="btn btn-quiet" href="statement.php?format=csv&amp;' . e($queryFor([])) . '">' . icon('download') . 'CSV</a>', badge: ['history', 1]) ?>
 
@@ -60,9 +60,9 @@ $filtered = $search !== '' || $type !== '' || $direction !== '' || $from !== '' 
     <section class="card reveal" aria-label="<?= e(__('Transactions')) ?>">
       <?php if (!$rows): ?>
         <?= $filtered
-            ? empty_state('search', __('Nothing matches that'), __('Loosen the filters a bit, or clear them and see everything.'),
+            ? empty_state('search', __('Nothing matches that'), __('Change the filters, or clear them to see everything.'),
                           '<a class="btn btn-quiet" href="history.php">' . e(__('Clear filters')) . '</a>')
-            : empty_state('history', __('Quiet in here'), __('Send, pay or top up once and it shows up here.'),
+            : empty_state('history', __('No transactions yet'), __('Send, pay or top up once and it shows up here.'),
                           '<a class="btn" href="add_money.php">' . e(__('Add money')) . '</a>') ?>
       <?php else: ?>
         <div class="table">

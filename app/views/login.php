@@ -6,7 +6,7 @@ $f = take_flash();
 ?>
     <div class="auth-box rise" style="--n:1">
       <h2><?= __('Open your wallet') ?></h2>
-      <p class="muted"><?= __('Your number and password, that\'s all.') ?></p>
+      <p class="muted"><?= __('Use your mobile number and password.') ?></p>
 
       <?= error_note($error) ?>
       <?php if ($f): ?>
@@ -33,7 +33,7 @@ $f = take_flash();
         <button class="btn btn-block" type="submit"><?= icon('arrow-in') ?><?= __('Sign in') ?></button>
       </form>
 
-      <p class="center mt-4"><?= __('New here?') ?> <a href="signup.php"><?= __('Grab a wallet, it\'s free') ?></a></p>
+      <p class="center mt-4"><?= __('New here?') ?> <a href="signup.php"><?= __('Open a free wallet') ?></a></p>
 
       <div class="js-only demo-try">
         <button class="btn btn-quiet btn-block" type="button" id="tryDemo"

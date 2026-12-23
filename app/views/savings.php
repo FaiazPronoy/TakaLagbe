@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Savings'), __('Put money in a jar and it stays out of reach, so the laptop fund survives Eid shopping.'), null,
+    <?= page_head(__('Savings'), __('Set money aside for a goal. It stays separate from your spending balance.'), null,
                   '<a class="btn" href="#newGoal">' . icon('plus') . e(__('New jar')) . '</a>', badge: ['target', 3]) ?>
     <?= error_note($error) ?>
 
@@ -36,7 +36,7 @@ include __DIR__ . '/partials/nav.php';
                 <h2 id="g<?= (int) $g['id'] ?>" style="font-size:var(--step-1);margin:0"><?= e($g['title']) ?></h2>
                 <span class="small muted">
                   <?php if ($g['deadline']): ?>
-                    <?= e(__('By {date}', ['date' => date('j M Y', strtotime($g['deadline']))])) ?> ·
+                    <?= e(__('By {date}', ['date' => local_date('j M Y', strtotime($g['deadline']))])) ?> ·
                     <?= e($days < 0 ? __('past the date') : ($days === 1 ? __('1 day left') : __('{n} days left', ['n' => $days]))) ?>
                   <?php else: ?><?= __('No deadline') ?><?php endif; ?>
                 </span>
@@ -93,7 +93,7 @@ include __DIR__ . '/partials/nav.php';
 
     <?php if ($archived): ?>
       <section class="card reveal mt-5">
-        <div class="card-h"><h2><?= icon('check') ?><?= __('Done and dusted') ?></h2></div>
+        <div class="card-h"><h2><?= icon('check') ?><?= __('Closed jars') ?></h2></div>
         <ul class="rows">
           <?php foreach ($archived as $g): ?>
             <li class="entry">

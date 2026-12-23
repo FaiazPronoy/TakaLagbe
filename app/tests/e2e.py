@@ -965,6 +965,13 @@ def main():
     fresh_demo.post("reset_password.php", {"Phone": demo.phone, "Nid": "1234567012", "Dob": "1999-05-05"})
     check("and its password cannot be reset", val("SELECT COUNT(*) FROM otp_codes WHERE phone='%s'" % demo.phone) == "0")
 
+    english_month = re.compile(r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b")
+    b.s.cookies.set("tkl_lang", "bn")
+    for page in ("insights.php", "history.php", "statement.php", "profile.php", "pay_bill.php", "water_bills.php"):
+        seen = english_month.findall(re.sub(r'<[^>]*>', ' ', b.get(page).text))
+        check("Bangla %s has no English month" % page, not seen, seen[:3])
+    b.s.cookies.set("tkl_lang", "en")
+
     php = shutil.which("php") or r"C:\xampp\php\php.exe"
     if os.path.isfile(os.path.join(code_dir, "config", "local.php")) or not os.path.isfile(php):
         print("  skip the debug switch: needs php and no config/local.php")
@@ -973,6 +980,14 @@ def main():
             clean = {k: v for k, v in os.environ.items() if not k.startswith("TKL_")}
             return subprocess.run([php, "-r", "require 'config/config.php'; echo APP_DEBUG ? 'on' : 'off';"],
                                   cwd=code_dir, env=dict(clean, **env), capture_output=True, text=True).stdout
+        def months(day, n):
+            code = ("require 'config/config.php'; require 'config/helpers.php';"
+                    "echo implode(',', array_map(fn($t) => date('Y-m', $t), last_months(%d, strtotime('%s'))));" % (n, day))
+            return subprocess.run([php, "-r", code], cwd=code_dir, capture_output=True, text=True).stdout
+        for day in ("2026-12-31", "2027-03-30"):
+            got = months(day, 12).split(",")
+            check("no month is skipped or repeated on %s" % day, len(set(got)) == 12 and got[0] == day[:7], got)
+
         check("debug output is on for a bare local copy", debug() == "on", debug())
         check("and off once the environment names a database", debug(TKL_DB_HOST="db.example") == "off")
         check("TKL_DEBUG=false really means off", debug(TKL_DEBUG="false") == "off")

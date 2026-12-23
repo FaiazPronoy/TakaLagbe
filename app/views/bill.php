@@ -34,7 +34,7 @@ include __DIR__ . '/partials/nav.php';
           <label for="month"><?= __('For which month?') ?></label>
           <select id="month" name="month" required>
             <?php foreach ($months as $i => $m): ?>
-              <option value="<?= e($m) ?>" <?= (post('month') ?: $months[1]) === $m ? 'selected' : '' ?>><?= e($m) ?></option>
+              <option value="<?= e($m) ?>" <?= (post('month') ?: $months[1]) === $m ? 'selected' : '' ?>><?= e(local_month($m)) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -66,7 +66,7 @@ include __DIR__ . '/partials/nav.php';
             <li><a class="entry" href="receipt.php?id=<?= e($r['trx_id']) ?>">
               <span class="ico"><?= icon($icon) ?></span>
               <span class="body"><span class="t"><?= e($r['organization_name']) ?></span>
-                <span class="s"><?= e($r['consumer_no']) ?> · <?= e($r['month']) ?></span></span>
+                <span class="s"><?= e($r['consumer_no']) ?> · <?= e(local_month($r['month'])) ?></span></span>
               <span class="amt"><?= e(money($r['amount'])) ?></span>
             </a></li>
           <?php endforeach; ?>

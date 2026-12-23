@@ -348,9 +348,31 @@ function money($amount, bool $sign = true): string
     return $sign ? CURRENCY_SIGN . ' ' . $s : $s;
 }
 
+function local_date(string $format, int $ts): string
+{
+    return local_month(date($format, $ts));
+}
+
+/** English month names in a finished date, put into Bangla on a Bangla page. */
+function local_month(string $text): string
+{
+    return lang() === 'bn' ? strtr($text, bangla_strings()['months']) : $text;
+}
+
+/** First day of this month and of the n - 1 before it, newest first. "-1 month" on the 31st lands in the wrong month. */
+function last_months(int $n, ?int $now = null): array
+{
+    $now ??= time();
+    $out = [];
+    for ($i = 0; $i < $n; $i++) {
+        $out[] = strtotime("first day of -$i month", $now);
+    }
+    return $out;
+}
+
 function short_date($ts): string
 {
-    return date('d M Y, g:i a', strtotime((string) $ts));
+    return local_date('d M Y, g:i a', strtotime((string) $ts));
 }
 
 /** "3 minutes ago" style stamps for the notification feed. */
@@ -361,7 +383,7 @@ function time_ago($ts): string
     if ($diff < 3600)   return __('{n} min ago', ['n' => floor($diff / 60)]);
     if ($diff < 86400)  return __('{n} hr ago', ['n' => floor($diff / 3600)]);
     if ($diff < 604800) return __('{n} d ago', ['n' => floor($diff / 86400)]);
-    return date('d M Y', strtotime((string) $ts));
+    return local_date('d M Y', strtotime((string) $ts));
 }
 
 function initials(?string $first, ?string $last): string

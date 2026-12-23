@@ -4,7 +4,7 @@ include __DIR__ . '/partials/nav.php';
 ?>
 <main id="main" class="page">
   <div class="wrap">
-    <?= page_head(__('Pay a bill'), __('Current, gas, water, wifi, tuition. Sorted in a minute, receipt included.'),
+    <?= page_head(__('Pay a bill'), __('Electricity, gas, water, internet and tuition, with a receipt for each.'),
                   ['account.php', __('Home')], badge: ['receipt', 5]) ?>
 
     <div class="grid cols-3 mb-5">
@@ -29,7 +29,7 @@ include __DIR__ . '/partials/nav.php';
       <div class="card-h"><h2><?= icon('history') ?><?= __('Paid lately') ?></h2></div>
       <?php if (!$recent): ?>
         <?= empty_state('receipt', __('No bills paid yet'),
-              __('Pick one above. Pay it once and it lives here, so next month is a few taps.')) ?>
+              __('Choose a bill above. Bills you pay are saved here for next month.')) ?>
       <?php else: ?>
         <ul class="rows">
           <?php foreach ($recent as $r):
@@ -37,7 +37,7 @@ include __DIR__ . '/partials/nav.php';
             <li><a class="entry" href="receipt.php?id=<?= e($r['trx_id']) ?>">
               <span class="ico"><?= icon($meta[1]) ?></span>
               <span class="body"><span class="t"><?= e($r['organization_name']) ?></span>
-                <span class="s"><?= e($r['consumer_no']) ?> · <?= e($r['month']) ?> · <?= e(__('paid {when}', ['when' => time_ago($r['payment_date'])])) ?></span></span>
+                <span class="s"><?= e($r['consumer_no']) ?> · <?= e(local_month($r['month'])) ?> · <?= e(__('paid {when}', ['when' => time_ago($r['payment_date'])])) ?></span></span>
               <span class="amt"><?= e(money($r['amount'])) ?></span>
             </a></li>
           <?php endforeach; ?>

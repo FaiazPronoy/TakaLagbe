@@ -14,7 +14,7 @@ $nid = str_repeat('•', max(0, strlen($user['nid']) - 4)) . substr($user['nid']
         <div>
           <h1 class="m0"><?= e($user['firstname'] . ' ' . $user['lastname']) ?></h1>
           <span class="muted small"><span class="mono"><?= e($user['phone']) ?></span> ·
-            <?= e(__('member since {when}', ['when' => date('F Y', strtotime($stats['member_since']))])) ?> ·
+            <?= e(__('member since {when}', ['when' => local_date('F Y', strtotime($stats['member_since']))])) ?> ·
             <span class="badge <?= $user['status'] === 'active' ? 'ok' : 'bad' ?>"><?= e(__($user['status'])) ?></span></span>
         </div>
       </div>

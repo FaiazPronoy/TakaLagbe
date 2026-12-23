@@ -14,11 +14,7 @@ const BILL_TYPES = [
 /** Months a bill can be paid for: this month and the eleven before it. */
 function bill_months(): array
 {
-    $out = [];
-    for ($i = 0; $i < 12; $i++) {
-        $out[] = date('F Y', strtotime("-$i month"));
-    }
-    return $out;
+    return array_map(fn(int $t): string => date('F Y', $t), last_months(12));
 }
 
 /**
@@ -69,7 +65,7 @@ function run_bill_page(string $billtype): void
         } elseif ((float) $amount < MIN_AMOUNT) {
             $error = __('The smallest bill payment is {amount}.', ['amount' => money(MIN_AMOUNT)]);
         } elseif ($already) {
-            $error = __('This bill was already paid for {month}. Reference {ref}.', ['month' => $month, 'ref' => $already]);
+            $error = __('This bill was already paid for {month}. Reference {ref}.', ['month' => local_month($month), 'ref' => $already]);
         } elseif (!verify_pin($phone, $pin)) {
             $left  = pin_tries_left($phone);
             $error = __('Wrong transaction PIN.') . ($left > 0 ? ' ' . __('{n} attempt(s) left.', ['n' => $left]) : '');

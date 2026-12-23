@@ -49,13 +49,13 @@ include __DIR__ . '/partials/nav.php';
                  data-charge="sendSum" data-fee-pct="<?= FEE_SEND_MONEY_PCT ?>" data-balance="<?= $bal ?>">
         </div>
         <?= amount_chips('amount', [200, 500, 1000, 2000, 5000]) ?>
-        <span class="hint"><?= e(__('You\'ve got {bal} to play with.', ['bal' => money($bal)])) ?></span>
+        <span class="hint"><?= e(__('Available: {bal}.', ['bal' => money($bal)])) ?></span>
       </div>
 
       <div class="field">
         <label for="note"><?= __('What\'s it for?') ?> <span class="muted"><?= __('(optional)') ?></span></label>
         <input id="note" name="note" maxlength="120" value="<?= e($prefill['note']) ?>"
-               placeholder="<?= e(__('Rent share, Eid salami, that biryani you owe')) ?>">
+               placeholder="<?= e(__('Rent, Eid salami, dinner')) ?>">
       </div>
 
       <div class="sum" id="sendSum" aria-live="polite"></div>
