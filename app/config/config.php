@@ -41,7 +41,7 @@ error_reporting(E_ALL);
 
 /* ---- branding ---------------------------------------------------- */
 define('APP_NAME',     'TakaLagbe!');
-define('APP_VERSION',  '2.0.1');
+define('APP_VERSION',  '2.0.2');
 define('CURRENCY_SIGN', "\u{09F3}");   // Bengali taka sign
 
 /* ---- money rules ------------------------------------------------- */

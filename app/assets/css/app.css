@@ -855,3 +855,19 @@ details.inline .panel{background:var(--sunken);border:1px solid var(--line);bord
 .land-tools .theme-btn:hover{background:rgba(255,255,255,.14);color:#fff}
 .auth-lang .theme-btn{width:36px;height:36px;background:#0B6B4F;color:#fff;border:1px solid rgba(255,255,255,.45)}
 .auth-lang .theme-btn:hover{background:#084D39;color:#fff;border-color:#fff}
+
+/* phones: these come last so the wider rules above do not win */
+.land-tools .btn{white-space:nowrap}
+@media (max-width:860px){
+  .land-cards{grid-template-columns:minmax(0,1fr)}
+  .land-cards .land-card:first-child{grid-row:auto}
+}
+@media (max-width:480px){
+  .land-bar{gap:var(--s2);flex-wrap:wrap}
+  .land-bar .brand{font-size:1.25rem}
+  .land-bar .brand .mark{width:34px;height:34px;font-size:1.05rem}
+  .land-tools{margin-left:auto}
+  .land-tools .btn{padding-inline:var(--s3)}
+  /* the language and theme buttons sit above the logo, not on it */
+  .auth-art{padding-top:64px}
+}
